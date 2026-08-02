@@ -1,0 +1,502 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
+import {
+  LayoutDashboard,
+  FolderGit2,
+  Award,
+  User,
+  Clock,
+  MessageSquare,
+  LogOut,
+  Eye,
+  Save,
+  CheckCircle2,
+  ArrowUp,
+  ArrowDown,
+  Layers,
+  Sparkles,
+  ExternalLink,
+  Settings,
+} from 'lucide-react';
+import { dataService } from '@/lib/services/dataService';
+import { Project, Achievement, HomepageSectionConfig } from '@/types';
+import { ProjectImageUploader } from '@/components/admin/ProjectImageUploader';
+
+export default function AdminHomepageManagerPage() {
+  const [sections, setSections] = useState<Record<string, HomepageSectionConfig>>({});
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [achievements, setAchievements] = useState<Achievement[]>([]);
+  const [isSaving, setIsSaving] = useState(false);
+  const [statusMsg, setStatusMsg] = useState('');
+  const [activeTab, setActiveTab] = useState<'projects' | 'competitions'>('projects');
+
+  useEffect(() => {
+    async function loadData() {
+      const sec = await dataService.getHomepageSections();
+      const proj = await dataService.getProjects(false);
+      const ach = await dataService.getAchievements(false);
+      setSections(sec);
+      setProjects(proj);
+      setAchievements(ach);
+    }
+    loadData();
+  }, []);
+
+  const handleSectionTextSave = async (sectionKey: string) => {
+    setIsSaving(true);
+    setStatusMsg('');
+    try {
+      const config = sections[sectionKey];
+      await dataService.updateHomepageSection(sectionKey, config);
+      setIsSaving(false);
+      setStatusMsg(`✓ Saved ${sectionKey} section settings!`);
+    } catch (err: any) {
+      setIsSaving(false);
+      setStatusMsg(`Failed to save: ${err.message}`);
+    }
+  };
+
+  const toggleProjectHomepage = async (project: Project, show: boolean) => {
+    const updated = { ...project, showOnHomepage: show };
+    setProjects((prev) => prev.map((p) => (p.id === project.id ? updated : p)));
+    await dataService.saveProject(updated);
+  };
+
+  const updateProjectHomepageOrder = async (project: Project, newOrder: number) => {
+    const updated = { ...project, homepageOrder: newOrder };
+    setProjects((prev) => prev.map((p) => (p.id === project.id ? updated : p)));
+    await dataService.saveProject(updated);
+  };
+
+  const toggleAchievementHomepage = async (achievement: Achievement, show: boolean) => {
+    const updated = { ...achievement, showOnHomepage: show };
+    setAchievements((prev) => prev.map((a) => (a.id === achievement.id ? updated : a)));
+    await dataService.saveAchievement(updated);
+  };
+
+  const updateAchievementHomepageOrder = async (achievement: Achievement, newOrder: number) => {
+    const updated = { ...achievement, homepageOrder: newOrder };
+    setAchievements((prev) => prev.map((a) => (a.id === achievement.id ? updated : a)));
+    await dataService.saveAchievement(updated);
+  };
+
+  const projectsConfig = sections['projects'] || {
+    id: 'projects',
+    enabled: true,
+    eyebrow: '04 / BUILDING REAL THINGS',
+    heading: 'Then ideas became products.',
+    description: 'From deep learning agricultural diagnostic platforms to smart load forecasting models and hardware IoT micro-controllers, here is the proof of engineering execution.',
+    featuredLabel: 'FEATURED PRODUCT CASE STUDIES',
+  };
+
+  const competitionsConfig = sections['competitions'] || {
+    id: 'competitions',
+    enabled: true,
+    eyebrow: '05 / TESTING MYSELF UNDER PRESSURE',
+    heading: 'Building taught me skills.\nCompetition taught me pressure.',
+    statement: '24 HOURS. ONE IDEA.\nA WORKING SOLUTION.',
+    description: 'Hackathons forced me to convert software concepts into working code against strict countdown clocks...',
+    maxItems: 6,
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F4F4F6] text-neutral-900 flex select-none">
+      {/* Sidebar Navigation */}
+      <aside className="w-64 bg-[#090909] text-white flex flex-col justify-between p-6 shrink-0 hidden md:flex">
+        <div>
+          <div className="flex items-center gap-3 pb-6 mb-6 border-b border-white/10">
+            <div className="w-9 h-9 rounded-full bg-white text-black font-mono font-bold flex items-center justify-center text-sm shadow-sm">
+              MB
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-white leading-tight">HOMEPAGE CMS</h2>
+              <span className="text-[10px] font-mono text-neutral-400 uppercase">Control Center</span>
+            </div>
+          </div>
+
+          <nav className="space-y-1">
+            <Link
+              href="/admin"
+              className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-mono font-semibold text-neutral-400 hover:text-white hover:bg-white/5 transition-colors"
+            >
+              <LayoutDashboard className="w-4 h-4" />
+              <span>Overview</span>
+            </Link>
+            <Link
+              href="/admin/homepage"
+              className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-mono font-semibold bg-white text-black transition-colors"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>Homepage Manager</span>
+            </Link>
+            <Link
+              href="/admin"
+              className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-mono font-semibold text-neutral-400 hover:text-white hover:bg-white/5 transition-colors"
+            >
+              <FolderGit2 className="w-4 h-4" />
+              <span>Projects CMS</span>
+            </Link>
+            <Link
+              href="/admin"
+              className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-mono font-semibold text-neutral-400 hover:text-white hover:bg-white/5 transition-colors"
+            >
+              <Award className="w-4 h-4" />
+              <span>Achievements CMS</span>
+            </Link>
+          </nav>
+        </div>
+
+        <div className="pt-6 border-t border-white/10 flex items-center justify-between">
+          <Link href="/" target="_blank" className="text-xs font-mono text-neutral-400 hover:text-white flex items-center gap-1.5">
+            <Eye className="w-3.5 h-3.5" />
+            <span>Preview Site ↗</span>
+          </Link>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <main className="flex-1 p-6 md:p-10 overflow-y-auto">
+        {/* Top Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 pb-4 border-b border-black/10 gap-4">
+          <div>
+            <h1 className="text-2xl font-extrabold text-neutral-950 uppercase tracking-tight">
+              HOMEPAGE CONTENT MANAGER
+            </h1>
+            <p className="text-xs font-mono text-neutral-500 mt-1">
+              Configure Homepage Section Texts, Featured Items &amp; Ordering
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <Link
+              href="/"
+              target="_blank"
+              className="px-4 py-2 bg-black text-white rounded-md text-xs font-mono font-semibold uppercase hover:bg-neutral-800 flex items-center gap-1.5 shadow-2xs"
+            >
+              <span>PREVIEW HOMEPAGE ↗</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+
+        {statusMsg && (
+          <div className="p-3.5 bg-emerald-100 border border-emerald-300 text-emerald-950 text-xs font-mono rounded-lg mb-6 flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>{statusMsg}</span>
+          </div>
+        )}
+
+        {/* Tab Selector */}
+        <div className="flex items-center gap-2 mb-8 border-b border-black/10 pb-4">
+          <button
+            onClick={() => setActiveTab('projects')}
+            className={`px-4 py-2 rounded-lg text-xs font-mono font-bold uppercase transition-colors ${
+              activeTab === 'projects' ? 'bg-black text-white' : 'bg-white text-neutral-700 hover:bg-neutral-100'
+            }`}
+          >
+            04 / Projects Section
+          </button>
+          <button
+            onClick={() => setActiveTab('competitions')}
+            className={`px-4 py-2 rounded-lg text-xs font-mono font-bold uppercase transition-colors ${
+              activeTab === 'competitions' ? 'bg-black text-white' : 'bg-white text-neutral-700 hover:bg-neutral-100'
+            }`}
+          >
+            05 / Competitions Section
+          </button>
+        </div>
+
+        {/* PROJECTS SECTION EDITOR */}
+        {activeTab === 'projects' && (
+          <div className="space-y-8">
+            <div className="bg-white rounded-xl border border-black/10 p-8 shadow-2xs space-y-6">
+              <div className="flex items-center justify-between border-b border-black/10 pb-4">
+                <div>
+                  <h3 className="text-lg font-bold text-neutral-950">Projects Section Text Settings</h3>
+                  <p className="text-xs font-mono text-neutral-500">Edit eyebrow, heading, and description text</p>
+                </div>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <span className="text-xs font-mono font-bold uppercase">Section Enabled</span>
+                  <input
+                    type="checkbox"
+                    checked={projectsConfig.enabled}
+                    onChange={(e) =>
+                      setSections({
+                        ...sections,
+                        projects: { ...projectsConfig, enabled: e.target.checked },
+                      })
+                    }
+                    className="w-4 h-4 rounded text-black focus:ring-black"
+                  />
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 gap-6">
+                <div>
+                  <label className="block text-xs font-mono font-bold uppercase text-neutral-700 mb-2">Eyebrow</label>
+                  <input
+                    type="text"
+                    value={projectsConfig.eyebrow || ''}
+                    onChange={(e) =>
+                      setSections({
+                        ...sections,
+                        projects: { ...projectsConfig, eyebrow: e.target.value },
+                      })
+                    }
+                    className="w-full px-4 py-2.5 border border-black/15 rounded text-sm font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-mono font-bold uppercase text-neutral-700 mb-2">Heading</label>
+                  <input
+                    type="text"
+                    value={projectsConfig.heading || ''}
+                    onChange={(e) =>
+                      setSections({
+                        ...sections,
+                        projects: { ...projectsConfig, heading: e.target.value },
+                      })
+                    }
+                    className="w-full px-4 py-2.5 border border-black/15 rounded text-sm font-bold"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-mono font-bold uppercase text-neutral-700 mb-2">Description</label>
+                  <textarea
+                    rows={3}
+                    value={projectsConfig.description || ''}
+                    onChange={(e) =>
+                      setSections({
+                        ...sections,
+                        projects: { ...projectsConfig, description: e.target.value },
+                      })
+                    }
+                    className="w-full px-4 py-2.5 border border-black/15 rounded text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-black/10 flex justify-end">
+                <button
+                  onClick={() => handleSectionTextSave('projects')}
+                  disabled={isSaving}
+                  className="px-6 py-2.5 bg-black text-white text-xs font-mono uppercase font-bold rounded flex items-center gap-2"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>{isSaving ? 'Saving...' : 'Save Section Text'}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* FEATURED PROJECTS MANAGER */}
+            <div className="bg-white rounded-xl border border-black/10 p-8 shadow-2xs space-y-6">
+              <h3 className="text-lg font-bold text-neutral-950 border-b border-black/10 pb-4">
+                Featured Projects List ({projects.filter((p) => p.showOnHomepage !== false).length} Active)
+              </h3>
+
+              <div className="divide-y divide-black/10">
+                {projects.map((p, idx) => (
+                  <div key={p.id} className="py-4 flex items-center justify-between">
+                    <div>
+                      <h4 className="text-sm font-bold text-neutral-900 flex items-center gap-2">
+                        <span>{p.title}</span>
+                        {p.showOnHomepage !== false ? (
+                          <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-mono rounded">
+                            On Homepage
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 bg-neutral-100 text-neutral-500 text-[10px] font-mono rounded">
+                            Hidden
+                          </span>
+                        )}
+                      </h4>
+                      <span className="text-xs font-mono text-neutral-500">{p.category} • {p.status}</span>
+                    </div>
+
+                    <div className="flex items-center gap-4">
+                      <div className="flex items-center gap-1 font-mono text-xs">
+                        <span className="text-neutral-400">Order:</span>
+                        <input
+                          type="number"
+                          value={p.homepageOrder ?? idx + 1}
+                          onChange={(e) => updateProjectHomepageOrder(p, parseInt(e.target.value) || 1)}
+                          className="w-14 px-2 py-1 border border-black/15 rounded text-center"
+                        />
+                      </div>
+
+                      <label className="flex items-center gap-2 cursor-pointer text-xs font-mono">
+                        <span>Show</span>
+                        <input
+                          type="checkbox"
+                          checked={p.showOnHomepage !== false}
+                          onChange={(e) => toggleProjectHomepage(p, e.target.checked)}
+                          className="w-4 h-4 text-black rounded"
+                        />
+                      </label>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* COMPETITIONS SECTION EDITOR */}
+        {activeTab === 'competitions' && (
+          <div className="space-y-8">
+            <div className="bg-white rounded-xl border border-black/10 p-8 shadow-2xs space-y-6">
+              <div className="flex items-center justify-between border-b border-black/10 pb-4">
+                <div>
+                  <h3 className="text-lg font-bold text-neutral-950">Competitions Section Text Settings</h3>
+                  <p className="text-xs font-mono text-neutral-500">Edit eyebrow, heading, statement, and description</p>
+                </div>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <span className="text-xs font-mono font-bold uppercase">Section Enabled</span>
+                  <input
+                    type="checkbox"
+                    checked={competitionsConfig.enabled}
+                    onChange={(e) =>
+                      setSections({
+                        ...sections,
+                        competitions: { ...competitionsConfig, enabled: e.target.checked },
+                      })
+                    }
+                    className="w-4 h-4 rounded text-black focus:ring-black"
+                  />
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 gap-6">
+                <div>
+                  <label className="block text-xs font-mono font-bold uppercase text-neutral-700 mb-2">Eyebrow</label>
+                  <input
+                    type="text"
+                    value={competitionsConfig.eyebrow || ''}
+                    onChange={(e) =>
+                      setSections({
+                        ...sections,
+                        competitions: { ...competitionsConfig, eyebrow: e.target.value },
+                      })
+                    }
+                    className="w-full px-4 py-2.5 border border-black/15 rounded text-sm font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-mono font-bold uppercase text-neutral-700 mb-2">Heading</label>
+                  <input
+                    type="text"
+                    value={competitionsConfig.heading || ''}
+                    onChange={(e) =>
+                      setSections({
+                        ...sections,
+                        competitions: { ...competitionsConfig, heading: e.target.value },
+                      })
+                    }
+                    className="w-full px-4 py-2.5 border border-black/15 rounded text-sm font-bold"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-mono font-bold uppercase text-neutral-700 mb-2">Large Statement Banner</label>
+                  <input
+                    type="text"
+                    value={competitionsConfig.statement || ''}
+                    onChange={(e) =>
+                      setSections({
+                        ...sections,
+                        competitions: { ...competitionsConfig, statement: e.target.value },
+                      })
+                    }
+                    className="w-full px-4 py-2.5 border border-black/15 rounded text-sm font-mono font-bold text-neutral-800"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-mono font-bold uppercase text-neutral-700 mb-2">Description</label>
+                  <textarea
+                    rows={3}
+                    value={competitionsConfig.description || ''}
+                    onChange={(e) =>
+                      setSections({
+                        ...sections,
+                        competitions: { ...competitionsConfig, description: e.target.value },
+                      })
+                    }
+                    className="w-full px-4 py-2.5 border border-black/15 rounded text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-black/10 flex justify-end">
+                <button
+                  onClick={() => handleSectionTextSave('competitions')}
+                  disabled={isSaving}
+                  className="px-6 py-2.5 bg-black text-white text-xs font-mono uppercase font-bold rounded flex items-center gap-2"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>{isSaving ? 'Saving...' : 'Save Section Text'}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* FEATURED HACKATHONS MANAGER */}
+            <div className="bg-white rounded-xl border border-black/10 p-8 shadow-2xs space-y-6">
+              <h3 className="text-lg font-bold text-neutral-950 border-b border-black/10 pb-4">
+                Featured Competitions &amp; Recognitions ({achievements.filter((a) => a.showOnHomepage !== false).length} Active)
+              </h3>
+
+              <div className="divide-y divide-black/10">
+                {achievements.map((a, idx) => (
+                  <div key={a.id} className="py-4 flex items-center justify-between">
+                    <div>
+                      <h4 className="text-sm font-bold text-neutral-900 flex items-center gap-2">
+                        <span>{a.title}</span>
+                        {a.showOnHomepage !== false ? (
+                          <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-mono rounded">
+                            On Homepage
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 bg-neutral-100 text-neutral-500 text-[10px] font-mono rounded">
+                            Hidden
+                          </span>
+                        )}
+                      </h4>
+                      <span className="text-xs font-mono text-neutral-500">{a.organizer} • {a.result}</span>
+                    </div>
+
+                    <div className="flex items-center gap-4">
+                      <div className="flex items-center gap-1 font-mono text-xs">
+                        <span className="text-neutral-400">Order:</span>
+                        <input
+                          type="number"
+                          value={a.homepageOrder ?? idx + 1}
+                          onChange={(e) => updateAchievementHomepageOrder(a, parseInt(e.target.value) || 1)}
+                          className="w-14 px-2 py-1 border border-black/15 rounded text-center"
+                        />
+                      </div>
+
+                      <label className="flex items-center gap-2 cursor-pointer text-xs font-mono">
+                        <span>Show</span>
+                        <input
+                          type="checkbox"
+                          checked={a.showOnHomepage !== false}
+                          onChange={(e) => toggleAchievementHomepage(a, e.target.checked)}
+                          className="w-4 h-4 text-black rounded"
+                        />
+                      </label>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

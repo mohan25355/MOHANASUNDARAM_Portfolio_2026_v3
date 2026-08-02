@@ -1,0 +1,146 @@
+'use client';
+
+import React, { useState } from 'react';
+import { motion } from 'framer-motion';
+import { SkillCategory } from '@/types';
+import { Cpu, Code2, Database, Eye, Wrench, Palette, Layers } from 'lucide-react';
+
+interface KnowledgeConstellationProps {
+  categories: SkillCategory[];
+}
+
+export const KnowledgeConstellation: React.FC<KnowledgeConstellationProps> = ({
+  categories,
+}) => {
+  const [activeCategory, setActiveCategory] = useState<string>(categories[0]?.id || 'sk-1');
+
+  const selectedCat = categories.find((c) => c.id === activeCategory) || categories[0];
+
+  const categoryIcons: Record<string, any> = {
+    FRONTEND: Code2,
+    'BACKEND / DATABASE': Database,
+    PROGRAMMING: Cpu,
+    'AI / ML & VISION': Eye,
+    'TOOLS & HARDWARE': Wrench,
+    'DESIGN & MEDIA': Palette,
+  };
+
+  return (
+    <section id="chapter-03" className="py-24 md:py-32 bg-white editorial-border-top">
+      <div className="max-w-7xl mx-auto px-6 md:px-12">
+        {/* Chapter Header */}
+        <div className="max-w-3xl mb-16">
+          <span className="text-xs font-mono uppercase tracking-widest text-neutral-500 block mb-3">
+            03 / LEARNING TO BUILD
+          </span>
+          <h2 className="text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-neutral-950 leading-[1.05] mb-6">
+            &ldquo;Learning changed when <br className="hidden sm:inline" />
+            I started building.&rdquo;
+          </h2>
+          <p className="text-base sm:text-lg text-neutral-700 leading-relaxed">
+            Instead of memorizing syntax, I acquired tools dynamically based on project challenges — from reactive web interfaces to vision inference pipelines and micro-controller C++ firmware.
+          </p>
+        </div>
+
+        {/* Desktop Interactive Spatial Knowledge Map */}
+        <div className="hidden lg:grid grid-cols-12 gap-8 items-center bg-[#F7F7F5] p-10 rounded-2xl border border-black/10 shadow-2xs relative overflow-hidden">
+          {/* Spatial Left Category Nodes */}
+          <div className="col-span-5 flex flex-col gap-3 relative z-10">
+            <span className="text-[10px] font-mono uppercase font-bold text-neutral-400 mb-2">
+              SELECT KNOWLEDGE DOMAIN
+            </span>
+
+            {categories.map((cat) => {
+              const Icon = categoryIcons[cat.categoryName] || Layers;
+              const isActive = activeCategory === cat.id;
+
+              return (
+                <button
+                  key={cat.id}
+                  onClick={() => setActiveCategory(cat.id)}
+                  onMouseEnter={() => setActiveCategory(cat.id)}
+                  className={`w-full flex items-center justify-between p-4 rounded-xl text-left border transition-all duration-200 ${
+                    isActive
+                      ? 'bg-black text-white border-black shadow-md'
+                      : 'bg-white text-neutral-900 border-black/10 hover:border-black/30'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <span className={`text-xs font-mono font-bold ${isActive ? 'text-neutral-400' : 'text-neutral-400'}`}>
+                      {cat.number}
+                    </span>
+                    <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-neutral-700'}`} />
+                    <span className="text-sm font-bold tracking-tight">
+                      {cat.categoryName}
+                    </span>
+                  </div>
+
+                  <span className={`text-xs font-mono ${isActive ? 'text-white' : 'text-neutral-400'}`}>
+                    →
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Center Graphic & Right Skills Display */}
+          <div className="col-span-7 bg-white p-8 md:p-10 rounded-xl border border-black/10 shadow-2xs flex flex-col justify-between min-h-[360px]">
+            <div>
+              <div className="flex items-center justify-between border-b border-black/10 pb-4 mb-6">
+                <span className="text-xs font-mono font-bold text-neutral-400">
+                  {selectedCat.number} / DOMAIN INDEX
+                </span>
+                <span className="text-xs font-mono font-bold text-black uppercase">
+                  {selectedCat.categoryName}
+                </span>
+              </div>
+
+              <h4 className="text-xl font-bold text-neutral-950 mb-6">
+                Applied Technologies &amp; Tooling
+              </h4>
+
+              {/* Skills Tags List */}
+              <div className="flex flex-wrap gap-3">
+                {selectedCat.skills.map((skill) => (
+                  <motion.span
+                    key={skill}
+                    initial={{ scale: 0.9, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ duration: 0.2 }}
+                    className="px-4 py-2 bg-[#F7F7F5] border border-black/15 rounded-lg text-sm font-mono font-medium text-neutral-900 shadow-2xs hover:border-black hover:bg-black hover:text-white transition-all cursor-default"
+                  >
+                    {skill}
+                  </motion.span>
+                ))}
+              </div>
+            </div>
+
+            <div className="pt-6 border-t border-black/5 flex items-center justify-between text-xs font-mono text-neutral-500">
+              <span>Engineered for performance &amp; usability</span>
+              <span>Mohanasundaram B</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile Technical Index Accordion List */}
+        <div className="block lg:hidden divide-y divide-black/10 border-b border-black/10">
+          {categories.map((cat) => (
+            <div key={cat.id} className="py-6">
+              <div className="flex items-center gap-3 mb-3">
+                <span className="text-xs font-mono font-bold text-neutral-400">{cat.number}</span>
+                <h3 className="text-lg font-bold text-neutral-950">{cat.categoryName}</h3>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {cat.skills.map((s) => (
+                  <span key={s} className="px-3 py-1 bg-[#F7F7F5] border border-black/10 rounded text-xs font-mono text-neutral-800">
+                    {s}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};

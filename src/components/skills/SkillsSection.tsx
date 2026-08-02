@@ -1,0 +1,68 @@
+'use client';
+
+import React from 'react';
+import { motion } from 'framer-motion';
+import { SkillCategory } from '@/types';
+
+interface SkillsSectionProps {
+  categories: SkillCategory[];
+}
+
+export const SkillsSection: React.FC<SkillsSectionProps> = ({ categories }) => {
+  return (
+    <section className="py-24 bg-[#F7F7F5] editorial-border-top">
+      <div className="max-w-7xl mx-auto px-6 md:px-12">
+        {/* Section Header */}
+        <div className="mb-14 pb-6 editorial-border-bottom flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <span className="text-xs font-mono uppercase tracking-widest text-neutral-500 block mb-2">
+              03 / KNOWLEDGE INDEX
+            </span>
+            <h2 className="text-3xl md:text-5xl font-extrabold tracking-tight text-neutral-950">
+              Technical Matrix
+            </h2>
+          </div>
+          <p className="text-sm font-mono text-neutral-500 max-w-xs">
+            Categorized technical capabilities &amp; engineering tooling
+          </p>
+        </div>
+
+        {/* Technical Index Matrix (Editorial horizontal separators) */}
+        <div className="divide-y divide-black/10 border-b border-black/10">
+          {categories.map((cat, idx) => (
+            <motion.div
+              key={cat.id}
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.4, delay: idx * 0.08 }}
+              className="py-8 grid grid-cols-1 md:grid-cols-12 gap-6 items-start group hover:bg-white/60 transition-colors duration-200 px-4 -mx-4 rounded-lg"
+            >
+              {/* Category Number & Name */}
+              <div className="md:col-span-4 flex items-baseline gap-4">
+                <span className="text-sm font-mono font-bold text-neutral-400 group-hover:text-black transition-colors">
+                  {cat.number}
+                </span>
+                <h3 className="text-lg md:text-xl font-bold text-neutral-950 tracking-tight">
+                  {cat.categoryName}
+                </h3>
+              </div>
+
+              {/* Skills Tags List */}
+              <div className="md:col-span-8 flex flex-wrap gap-2.5">
+                {cat.skills.map((skill) => (
+                  <span
+                    key={skill}
+                    className="px-3.5 py-1.5 bg-white border border-black/10 rounded-md text-xs font-mono font-medium text-neutral-800 shadow-2xs hover:border-black hover:text-black transition-all duration-150"
+                  >
+                    {skill}
+                  </span>
+                ))}
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};

@@ -1,0 +1,48 @@
+{
+  "rules": {
+    "site": {
+      ".read": true,
+      ".write": false
+    },
+    "projects": {
+      ".read": true,
+      ".write": false
+    },
+    "achievements": {
+      ".read": true,
+      ".write": false
+    },
+    "journey": {
+      ".read": true,
+      ".write": false
+    },
+    "skillCategories": {
+      ".read": true,
+      ".write": false
+    },
+    "skills": {
+      ".read": true,
+      ".write": false
+    },
+    "testimonials": {
+      ".read": true,
+      ".write": false
+    },
+    "socialLinks": {
+      ".read": true,
+      ".write": false
+    },
+    "resumeVersions": {
+      ".read": true,
+      ".write": false
+    },
+    "contactMessages": {
+      ".read": false,
+      ".write": false
+    },
+    "activityLogs": {
+      ".read": false,
+      ".write": false
+    }
+  }
+}
