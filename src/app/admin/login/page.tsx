@@ -114,7 +114,7 @@ export default function AdminLoginPage() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="id bro"
+              placeholder="mohanasundaram25355@gmail.com"
               required
               className="w-full px-4 py-3 bg-[#1A1A1A] border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:border-white transition-colors"
             />
