@@ -30,6 +30,7 @@ export const COLLECTIONS = {
 } as const;
 
 export const SCHEMA_VERSION_V1 = 'v1_initial_portfolio_schema';
+export const SCHEMA_VERSION_V2 = 'v2_skills_ip_2026_sync';
 
 let initPromise: Promise<void> | null = null;
 
@@ -145,50 +146,106 @@ export async function ensureMongoDatabaseReady(): Promise<void> {
 
       const migrationsCol = db.collection(COLLECTIONS.SCHEMA_MIGRATIONS);
       const existingMigration = await migrationsCol.findOne({ version: SCHEMA_VERSION_V1 });
-      if (existingMigration) {
-        return;
+      if (!existingMigration) {
+        const now = new Date().toISOString();
+        const settingsCol = db.collection(COLLECTIONS.SITE_SETTINGS);
+
+        await settingsCol.updateOne(
+          { _id: 'profile' as any },
+          { $setOnInsert: { _id: 'profile', ...INITIAL_PROFILE, createdAt: now, updatedAt: now } },
+          { upsert: true }
+        );
+        await settingsCol.updateOne(
+          { _id: 'homepage_sections' as any },
+          { $setOnInsert: { _id: 'homepage_sections', sections: INITIAL_HOMEPAGE_SECTIONS, updatedAt: now } },
+          { upsert: true }
+        );
+        await settingsCol.updateOne(
+          { _id: 'site_config' as any },
+          { $setOnInsert: { _id: 'site_config', ...INITIAL_SITE_SETTINGS, updatedAt: now } },
+          { upsert: true }
+        );
+
+        await Promise.all([
+          seedIfCollectionEmpty(db, COLLECTIONS.PROJECTS, INITIAL_PROJECTS),
+          seedIfCollectionEmpty(db, COLLECTIONS.ACHIEVEMENTS, INITIAL_ACHIEVEMENTS),
+          seedIfCollectionEmpty(db, COLLECTIONS.INTELLECTUAL_PROPERTY, INITIAL_IP_RECORDS),
+          seedIfCollectionEmpty(db, COLLECTIONS.EXPERIENCES, INITIAL_EXPERIENCE),
+          seedIfCollectionEmpty(db, COLLECTIONS.SKILLS, INITIAL_SKILLS),
+          seedIfCollectionEmpty(db, COLLECTIONS.TESTIMONIALS, INITIAL_TESTIMONIALS),
+          seedIfCollectionEmpty(db, COLLECTIONS.SOCIAL_LINKS, INITIAL_SOCIAL_LINKS),
+        ]);
+
+        await migrationsCol.updateOne(
+          { version: SCHEMA_VERSION_V1 },
+          {
+            $setOnInsert: {
+              version: SCHEMA_VERSION_V1,
+              description: 'Initial MongoDB portfolio collections, indexes, and idempotent defaults',
+              appliedAt: new Date(),
+            },
+          },
+          { upsert: true }
+        );
       }
 
-      const now = new Date().toISOString();
-      const settingsCol = db.collection(COLLECTIONS.SITE_SETTINGS);
+      const existingV2Migration = await migrationsCol.findOne({ version: SCHEMA_VERSION_V2 });
+      if (!existingV2Migration) {
+        const now = new Date().toISOString();
+        const skillsCol = db.collection(COLLECTIONS.SKILLS);
+        const currentSkills = await skillsCol.find({}).toArray();
+        const isLegacyV1Skills =
+          currentSkills.length > 0 &&
+          currentSkills.every(
+            (doc) =>
+              typeof doc.id === 'string' &&
+              /^sk-[1-6]$/.test(doc.id) &&
+              !Array.isArray(doc.learningSkills)
+          );
 
-      await settingsCol.updateOne(
-        { _id: 'profile' as any },
-        { $setOnInsert: { _id: 'profile', ...INITIAL_PROFILE, createdAt: now, updatedAt: now } },
-        { upsert: true }
-      );
-      await settingsCol.updateOne(
-        { _id: 'homepage_sections' as any },
-        { $setOnInsert: { _id: 'homepage_sections', sections: INITIAL_HOMEPAGE_SECTIONS, updatedAt: now } },
-        { upsert: true }
-      );
-      await settingsCol.updateOne(
-        { _id: 'site_config' as any },
-        { $setOnInsert: { _id: 'site_config', ...INITIAL_SITE_SETTINGS, updatedAt: now } },
-        { upsert: true }
-      );
+        if (isLegacyV1Skills) {
+          for (const cat of INITIAL_SKILLS) {
+            await skillsCol.updateOne(
+              { id: cat.id },
+              {
+                $set: {
+                  ...cat,
+                  updatedAt: now,
+                },
+                $setOnInsert: {
+                  createdAt: now,
+                },
+              },
+              { upsert: true }
+            );
+          }
+          await skillsCol.deleteMany({ id: { $in: ['sk-5', 'sk-6'] } });
+        }
 
-      await Promise.all([
-        seedIfCollectionEmpty(db, COLLECTIONS.PROJECTS, INITIAL_PROJECTS),
-        seedIfCollectionEmpty(db, COLLECTIONS.ACHIEVEMENTS, INITIAL_ACHIEVEMENTS),
-        seedIfCollectionEmpty(db, COLLECTIONS.INTELLECTUAL_PROPERTY, INITIAL_IP_RECORDS),
-        seedIfCollectionEmpty(db, COLLECTIONS.EXPERIENCES, INITIAL_EXPERIENCE),
-        seedIfCollectionEmpty(db, COLLECTIONS.SKILLS, INITIAL_SKILLS),
-        seedIfCollectionEmpty(db, COLLECTIONS.TESTIMONIALS, INITIAL_TESTIMONIALS),
-        seedIfCollectionEmpty(db, COLLECTIONS.SOCIAL_LINKS, INITIAL_SOCIAL_LINKS),
-      ]);
+        const ipCol = db.collection(COLLECTIONS.INTELLECTUAL_PROPERTY);
+        await ipCol.updateOne(
+          { id: 'ip-2' },
+          {
+            $set: {
+              applicant: 'Mohanasundaram B',
+              role: 'Owner / Applicant — Registered Industrial Design (Class 10-05; not a patent).',
+              updatedAt: now,
+            },
+          }
+        );
 
-      await migrationsCol.updateOne(
-        { version: SCHEMA_VERSION_V1 },
-        {
-          $setOnInsert: {
-            version: SCHEMA_VERSION_V1,
-            description: 'Initial MongoDB portfolio collections, indexes, and idempotent defaults',
-            appliedAt: new Date(),
+        await migrationsCol.updateOne(
+          { version: SCHEMA_VERSION_V2 },
+          {
+            $setOnInsert: {
+              version: SCHEMA_VERSION_V2,
+              description: 'Non-destructive sync for Skills Matrix (Working vs Learning) and IP metadata',
+              appliedAt: new Date(),
+            },
           },
-        },
-        { upsert: true }
-      );
+          { upsert: true }
+        );
+      }
     })().catch((err) => {
       initPromise = null;
       throw err;
