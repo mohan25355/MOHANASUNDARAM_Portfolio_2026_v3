@@ -1,11 +1,10 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   LayoutDashboard,
-  FolderGit2,
-  Award,
   Sparkles,
   ShieldCheck,
   Database,
@@ -14,10 +13,10 @@ import {
   CheckCircle2,
   XCircle,
   AlertTriangle,
-  ExternalLink,
   Eye,
-  FileCheck,
+  LogOut,
 } from 'lucide-react';
+import { logoutFirebaseClient } from '@/lib/firebase/auth';
 
 interface SystemStatusData {
   sessionAuth: { connected: boolean; label: string; message?: string };
@@ -33,6 +32,7 @@ interface SystemStatusData {
 }
 
 export default function AdminSystemStatusPage() {
+  const router = useRouter();
   const [status, setStatus] = useState<SystemStatusData | null>(null);
   const [loadError, setLoadError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -41,11 +41,15 @@ export default function AdminSystemStatusPage() {
   const [storageTestResult, setStorageTestResult] = useState<any>(null);
   const [seedResult, setSeedResult] = useState<{ success: boolean; message: string; created?: number; preserved?: number } | null>(null);
 
-  const fetchSystemStatus = async () => {
+  const fetchSystemStatus = useCallback(async () => {
     setIsLoading(true);
     setLoadError('');
     try {
-      const res = await fetch('/api/admin/system/status');
+      const res = await fetch('/api/admin/system/status', { cache: 'no-store' });
+      if (res.status === 401) {
+        router.replace('/admin/login');
+        return;
+      }
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success) {
         throw new Error(data.error || `Failed to load system status (HTTP ${res.status})`);
@@ -56,17 +60,28 @@ export default function AdminSystemStatusPage() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [router]);
 
   useEffect(() => {
     fetchSystemStatus();
-  }, []);
+  }, [fetchSystemStatus]);
+
+  const handleLogout = async () => {
+    await logoutFirebaseClient();
+    await fetch('/api/auth/logout', { method: 'POST' });
+    router.replace('/admin/login');
+    router.refresh();
+  };
 
   const handleTestMediaStorage = async () => {
     setIsTestingStorage(true);
     setStorageTestResult(null);
     try {
       const res = await fetch('/api/admin/system/test-storage', { method: 'POST' });
+      if (res.status === 401) {
+        router.replace('/admin/login');
+        return;
+      }
       const data = await res.json();
       setStorageTestResult(data);
     } catch (err: any) {
@@ -94,6 +109,10 @@ export default function AdminSystemStatusPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ force }),
       });
+      if (res.status === 401) {
+        router.replace('/admin/login');
+        return;
+      }
       const data = await res.json();
       setSeedResult(data);
     } catch (err: any) {
@@ -152,11 +171,37 @@ export default function AdminSystemStatusPage() {
             <Eye className="w-3.5 h-3.5" />
             <span>Preview Site ↗</span>
           </Link>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="text-xs font-mono text-neutral-400 hover:text-red-400 flex items-center gap-1 transition-colors"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Logout</span>
+          </button>
         </div>
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 p-6 md:p-10 overflow-y-auto">
+      <main className="flex-1 p-4 sm:p-6 md:p-10 overflow-y-auto min-w-0">
+        {/* Mobile Navigation Strip */}
+        <div className="flex md:hidden items-center justify-between gap-2 pb-4 mb-4 border-b border-black/10 flex-wrap">
+          <Link href="/admin" className="px-3 py-1.5 bg-black text-white rounded text-xs font-mono font-bold">
+            ← Dashboard
+          </Link>
+          <div className="flex items-center gap-2">
+            <Link href="/admin/homepage" className="px-3 py-1.5 bg-white border border-black/15 rounded text-xs font-mono">
+              Homepage
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="px-3 py-1.5 bg-red-50 text-red-700 border border-red-200 rounded text-xs font-mono"
+            >
+              Logout
+            </button>
+          </div>
+        </div>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 pb-4 border-b border-black/10 gap-4">
           <div>
             <h1 className="text-2xl font-extrabold text-neutral-950 uppercase tracking-tight">
@@ -167,11 +212,11 @@ export default function AdminSystemStatusPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <button
               onClick={handleTestMediaStorage}
               disabled={isTestingStorage}
-              className="px-4 py-2 border border-black/20 text-neutral-900 bg-white rounded-md text-xs font-mono font-bold uppercase hover:bg-neutral-50 flex items-center gap-1.5 shadow-2xs"
+              className="px-4 py-2 border border-black/20 text-neutral-900 bg-white rounded-md text-xs font-mono font-bold uppercase hover:bg-neutral-50 flex items-center gap-1.5 shadow-sm"
             >
               <HardDrive className="w-3.5 h-3.5 text-emerald-600" />
               <span>{isTestingStorage ? 'Testing...' : 'TEST MEDIA STORAGE'}</span>
@@ -180,7 +225,7 @@ export default function AdminSystemStatusPage() {
             <button
               onClick={fetchSystemStatus}
               disabled={isLoading}
-              className="px-4 py-2 bg-black text-white rounded-md text-xs font-mono font-semibold uppercase hover:bg-neutral-800 flex items-center gap-1.5 shadow-2xs"
+              className="px-4 py-2 bg-black text-white rounded-md text-xs font-mono font-semibold uppercase hover:bg-neutral-800 flex items-center gap-1.5 shadow-sm"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
               <span>RUN SYSTEM CHECK</span>
@@ -254,7 +299,7 @@ export default function AdminSystemStatusPage() {
 
         {/* System Diagnostic Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
-          <div className="bg-white p-6 rounded-xl border border-black/10 shadow-2xs space-y-3">
+          <div className="bg-white p-6 rounded-xl border border-black/10 shadow-sm space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-mono uppercase font-bold text-neutral-500">Session Authentication</span>
               {status?.sessionAuth?.connected ? (
@@ -267,7 +312,7 @@ export default function AdminSystemStatusPage() {
             <p className="text-xs text-neutral-500 font-mono">{status?.sessionAuth?.message || 'Checking session status...'}</p>
           </div>
 
-          <div className="bg-white p-6 rounded-xl border border-black/10 shadow-2xs space-y-3">
+          <div className="bg-white p-6 rounded-xl border border-black/10 shadow-sm space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-mono uppercase font-bold text-neutral-500">Rate Limiting</span>
               {status?.rateLimiter?.connected ? (
@@ -280,7 +325,7 @@ export default function AdminSystemStatusPage() {
             <p className="text-xs text-neutral-500 font-mono">{status?.rateLimiter?.message || 'Checking rate limiter...'}</p>
           </div>
 
-          <div className="bg-white p-6 rounded-xl border border-black/10 shadow-2xs space-y-3">
+          <div className="bg-white p-6 rounded-xl border border-black/10 shadow-sm space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-mono uppercase font-bold text-neutral-500">Firebase Admin SDK</span>
               {status?.adminSdk?.connected ? (
@@ -293,7 +338,7 @@ export default function AdminSystemStatusPage() {
             <p className="text-xs text-neutral-500 font-mono">Cryptographic ID token &amp; owner allowlist enforcement</p>
           </div>
 
-          <div className="bg-white p-6 rounded-xl border border-black/10 shadow-2xs space-y-3">
+          <div className="bg-white p-6 rounded-xl border border-black/10 shadow-sm space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-mono uppercase font-bold text-neutral-500">MongoDB Atlas</span>
               {status?.mongoDbAtlas?.connected ? (
@@ -316,7 +361,7 @@ export default function AdminSystemStatusPage() {
             )}
           </div>
 
-          <div className="bg-white p-6 rounded-xl border border-black/10 shadow-2xs space-y-3">
+          <div className="bg-white p-6 rounded-xl border border-black/10 shadow-sm space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-mono uppercase font-bold text-neutral-500">GridFS Bucket</span>
               {status?.gridFsBucket?.connected ? (
@@ -331,7 +376,7 @@ export default function AdminSystemStatusPage() {
         </div>
 
         {/* Database Maintenance Actions */}
-        <div className="bg-white rounded-xl border border-black/10 p-8 shadow-2xs space-y-6">
+        <div className="bg-white rounded-xl border border-black/10 p-8 shadow-sm space-y-6">
           <div>
             <h3 className="text-lg font-bold text-neutral-950">Database Initialization &amp; Seeding</h3>
             <p className="text-xs font-mono text-neutral-500 mt-1">

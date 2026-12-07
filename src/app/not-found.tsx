@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function NotFoundPage() {
   return (
-    <div className="min-h-screen bg-white text-neutral-900 flex items-center justify-center px-6 py-24">
+    <main id="main-content" className="min-h-screen bg-white text-neutral-900 flex items-center justify-center px-6 py-24">
       <div className="max-w-xl w-full text-center space-y-6">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-neutral-100 border border-black/10 text-xs font-mono uppercase text-neutral-700">
           <Compass className="w-3.5 h-3.5" />
@@ -63,6 +63,6 @@ export default function NotFoundPage() {
           </Link>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

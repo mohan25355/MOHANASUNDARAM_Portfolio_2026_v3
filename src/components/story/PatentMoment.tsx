@@ -25,16 +25,16 @@ export const PatentMoment: React.FC<PatentMomentProps> = ({ ipRecords }) => {
       data-nav-theme="dark"
       className="py-24 bg-[#080808] text-white border-t border-white/10 relative overflow-hidden"
     >
-      <div className="max-w-7xl mx-auto px-6 md:px-12 relative z-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 relative z-10">
         <div className="text-center flex flex-col items-center mb-14">
           <span className="text-xs font-mono uppercase tracking-widest text-neutral-300 mb-4 border border-white/20 px-3 py-1 rounded-full flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-white" />
+            <ShieldCheck className="w-3.5 h-3.5 text-white" aria-hidden="true" />
             <span>INTELLECTUAL PROPERTY PORTFOLIO</span>
           </span>
 
-          <h2 className="text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight text-white max-w-4xl leading-[0.95] mb-5">
+          <h2 className="text-[clamp(2rem,5.2vw,4.5rem)] font-extrabold tracking-tight text-white max-w-4xl leading-[0.95] mb-5">
             IDEAS DOCUMENTED AS{' '}
-            <span className="text-neutral-400">INTELLECTUAL PROPERTY.</span>
+            <span className="text-neutral-300">INTELLECTUAL PROPERTY.</span>
           </h2>
 
           <p className="text-sm sm:text-base text-neutral-300 max-w-2xl leading-relaxed">

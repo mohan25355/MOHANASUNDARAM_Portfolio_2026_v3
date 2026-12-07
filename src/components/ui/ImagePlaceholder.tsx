@@ -23,18 +23,18 @@ export const ImagePlaceholder: React.FC<ImagePlaceholderProps> = ({
       <div className="absolute inset-0 opacity-[0.4] editorial-grid pointer-events-none" />
 
       {/* Decorative center monogram badge */}
-      <div className="relative z-10 w-12 h-12 rounded-full border border-neutral-300 bg-white/80 backdrop-blur-sm flex items-center justify-center mb-3 shadow-xs transition-transform duration-300 group-hover:scale-105">
+      <div className="relative z-10 w-12 h-12 rounded-full border border-neutral-300 bg-white/80 backdrop-blur-sm flex items-center justify-center mb-3 shadow-sm transition-transform duration-300 group-hover:scale-105">
         <span className="text-xs font-mono font-bold tracking-widest text-neutral-800">MB</span>
       </div>
 
-      <p className="relative z-10 text-xs font-mono font-medium tracking-wider uppercase text-neutral-500 mb-1">
+      <p className="relative z-10 text-xs font-mono font-medium tracking-wider uppercase text-neutral-600 mb-1">
         {category || 'PROJECT PREVIEW'}
       </p>
-      <h4 className="relative z-10 text-sm font-semibold text-neutral-800 max-w-[85%] truncate">
+      <p className="relative z-10 text-sm font-semibold text-neutral-800 max-w-[85%] truncate">
         {title}
-      </h4>
+      </p>
 
-      <span className="relative z-10 mt-3 text-[10px] font-mono text-neutral-400 border border-neutral-300 px-2 py-0.5 rounded">
+      <span className="relative z-10 mt-3 text-[10px] font-mono text-neutral-600 border border-neutral-300 px-2 py-0.5 rounded">
         IMAGE PLACEHOLDER
       </span>
     </div>

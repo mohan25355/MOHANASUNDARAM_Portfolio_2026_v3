@@ -25,6 +25,12 @@ export async function generateMetadata({ params }: AchievementDetailPageProps): 
 
   const siteUrl = getSiteUrl();
   const canonicalUrl = `${siteUrl}/achievements/${achievement.slug}`;
+  const rawImg = resolveAchievementImage(achievement);
+  const absImg = rawImg
+    ? rawImg.startsWith('http')
+      ? rawImg
+      : `${siteUrl}${rawImg.startsWith('/') ? '' : '/'}${rawImg}`
+    : `${siteUrl}/images/profile-photo.jpg`;
 
   return {
     title: `${achievement.title} (${achievement.organizer})`,
@@ -35,11 +41,13 @@ export async function generateMetadata({ params }: AchievementDetailPageProps): 
       description: achievement.eventMemory,
       url: canonicalUrl,
       type: 'article',
+      images: [{ url: absImg, alt: achievement.coverImageAlt || achievement.title }],
     },
     twitter: {
       card: 'summary_large_image',
       title: achievement.title,
       description: achievement.eventMemory,
+      images: [absImg],
     },
   };
 }
@@ -99,7 +107,7 @@ export default async function AchievementDetailPage({ params }: AchievementDetai
 
       <Navbar resumeUrl={profile.resumeUrl} />
 
-      <main className="pt-32 pb-24 max-w-4xl mx-auto px-6 md:px-12">
+      <main id="main-content" className="pt-28 sm:pt-32 pb-24 max-w-4xl mx-auto px-4 sm:px-6 md:px-12">
         <Link
           href="/achievements"
           className="inline-flex items-center gap-2 text-xs font-mono font-semibold uppercase text-neutral-600 hover:text-black mb-8 transition-colors"
@@ -165,7 +173,7 @@ export default async function AchievementDetailPage({ params }: AchievementDetai
         </div>
 
         {/* Certificate / Event Image */}
-        <div className="mb-12 rounded-xl overflow-hidden shadow-xs relative aspect-[16/9] bg-neutral-900 border border-black/15">
+        <div className="mb-12 rounded-xl overflow-hidden shadow-sm relative aspect-[16/9] bg-neutral-900 border border-black/15">
           <SafeMediaImage
             src={coverUrl}
             alt={achievement.coverImageAlt || `${achievement.title} by Mohanasundaram B`}
@@ -253,9 +261,9 @@ export default async function AchievementDetailPage({ params }: AchievementDetai
                 <span className="text-[10px] font-mono uppercase font-bold text-neutral-500 block mb-1">
                   {associatedProject.category} — {associatedProject.status}
                 </span>
-                <h4 className="text-lg font-bold text-neutral-950 group-hover:text-black mb-2">
+                <h3 className="text-lg font-bold text-neutral-950 group-hover:text-black mb-2">
                   {associatedProject.title}
-                </h4>
+                </h3>
                 <p className="text-xs text-neutral-600 line-clamp-2">
                   {associatedProject.shortDescription}
                 </p>
@@ -265,7 +273,7 @@ export default async function AchievementDetailPage({ params }: AchievementDetai
         </div>
       </main>
 
-      <Footer socialLinks={socialLinks} resumeUrl={profile.resumeUrl} />
+      <Footer profile={profile} socialLinks={socialLinks} resumeUrl={profile.resumeUrl} />
     </div>
   );
 }

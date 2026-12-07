@@ -191,9 +191,7 @@ export const serverDataService = {
       const query = onlyPublished ? { published: { $ne: false } } : {};
       const docs = await col.find(query, { projection: { _id: 0 } }).toArray();
       const items = (docs as unknown as Project[]).map(sanitizeProjectMedia);
-      return items.sort(
-        (a, b) => (a.homepageOrder ?? a.sortOrder ?? 99) - (b.homepageOrder ?? b.sortOrder ?? 99)
-      );
+      return items.sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
     } catch (err) {
       console.warn('[ServerDataService] getProjects fallback:', err instanceof Error ? err.name : 'UnknownError');
       const fallback = onlyPublished
@@ -231,9 +229,7 @@ export const serverDataService = {
       const query = onlyPublished ? { published: { $ne: false } } : {};
       const docs = await col.find(query, { projection: { _id: 0 } }).toArray();
       const items = (docs as unknown as Achievement[]).map(sanitizeAchievementMedia);
-      return items.sort(
-        (a, b) => (a.homepageOrder ?? a.sortOrder ?? 99) - (b.homepageOrder ?? b.sortOrder ?? 99)
-      );
+      return items.sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
     } catch (err) {
       console.warn('[ServerDataService] getAchievements fallback:', err instanceof Error ? err.name : 'UnknownError');
       const fallback = onlyPublished

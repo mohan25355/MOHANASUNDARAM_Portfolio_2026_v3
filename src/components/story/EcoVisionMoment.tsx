@@ -20,7 +20,7 @@ export const EcoVisionMoment: React.FC<EcoVisionMomentProps> = ({ project }) => 
 
   return (
     <section data-nav-theme="light" className="py-24 md:py-32 bg-white editorial-border-top relative overflow-hidden">
-      <div className="max-w-7xl mx-auto px-6 md:px-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12">
         {/* Section Title */}
         <div className="max-w-3xl mb-12">
           <div className="inline-flex items-center gap-2 px-3 py-1 bg-black text-white text-xs font-mono font-bold uppercase rounded-full mb-4">
@@ -28,7 +28,7 @@ export const EcoVisionMoment: React.FC<EcoVisionMomentProps> = ({ project }) => 
             <span>SPECIAL INNOVATION FEATURE</span>
           </div>
 
-          <h2 className="text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-neutral-950 leading-[1.05] mb-6">
+          <h2 className="text-[clamp(1.85rem,4.5vw,3.75rem)] font-extrabold tracking-tight text-neutral-950 leading-[1.05] mb-6">
             &ldquo;Building beyond the screen.&rdquo;
           </h2>
 
@@ -38,7 +38,7 @@ export const EcoVisionMoment: React.FC<EcoVisionMomentProps> = ({ project }) => 
         </div>
 
         {/* Feature Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center bg-[#F7F7F5] p-8 md:p-12 rounded-2xl border border-black/10 shadow-md">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center bg-[#F7F7F5] p-6 sm:p-8 md:p-12 rounded-2xl border border-black/10 shadow-md">
           {/* Left Visual Area */}
           <div className="lg:col-span-6">
             <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden shadow-sm border border-black/15 group bg-neutral-900">
@@ -48,10 +48,10 @@ export const EcoVisionMoment: React.FC<EcoVisionMomentProps> = ({ project }) => 
                     src={imageUrl}
                     alt={altText}
                     fill
+                    loading="lazy"
                     unoptimized={Boolean(imageUrl.startsWith('/api/'))}
-                    sizes="(max-width: 768px) 100vw, 50vw"
+                    sizes="(max-width: 1024px) 100vw, 50vw"
                     className="object-cover object-center transition-transform duration-700 group-hover:scale-[1.025]"
-                    priority
                   />
                   {/* Subtle Gradient Overlay for Badge Readability */}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent pointer-events-none" />
@@ -81,7 +81,7 @@ export const EcoVisionMoment: React.FC<EcoVisionMomentProps> = ({ project }) => 
           {/* Right Feature Details */}
           <div className="lg:col-span-6 flex flex-col justify-between space-y-6">
             <div>
-              <span className="text-xs font-mono font-bold text-neutral-500 uppercase tracking-wider block mb-2">
+              <span className="text-xs font-mono font-bold text-neutral-600 uppercase tracking-wider block mb-2">
                 INDIAN PATENT APPLICATION PUBLICATION
               </span>
 
@@ -93,21 +93,21 @@ export const EcoVisionMoment: React.FC<EcoVisionMomentProps> = ({ project }) => 
                 Engineered a computer vision leaf feature extraction pipeline that performs instant species taxonomy match and plant disease diagnostic reporting from smartphone leaf photographs.
               </p>
 
-              <div className="grid grid-cols-2 gap-4 py-4 border-t border-b border-black/10 text-xs font-mono mb-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-4 border-t border-b border-black/10 text-xs font-mono mb-6">
                 <div>
-                  <span className="text-neutral-400 block uppercase text-[10px]">Publication Date</span>
+                  <span className="text-neutral-600 block uppercase text-[10px]">Publication Date</span>
                   <span className="font-bold text-neutral-900">11 July 2025</span>
                 </div>
                 <div>
-                  <span className="text-neutral-400 block uppercase text-[10px]">Authority</span>
+                  <span className="text-neutral-600 block uppercase text-[10px]">Authority</span>
                   <span className="font-bold text-neutral-900">Indian Patent Office</span>
                 </div>
                 <div>
-                  <span className="text-neutral-400 block uppercase text-[10px]">Status</span>
+                  <span className="text-neutral-600 block uppercase text-[10px]">Status</span>
                   <span className="font-bold text-neutral-900">Published Patent App</span>
                 </div>
                 <div>
-                  <span className="text-neutral-400 block uppercase text-[10px]">Role</span>
+                  <span className="text-neutral-600 block uppercase text-[10px]">Role</span>
                   <span className="font-bold text-neutral-900">First Inventor</span>
                 </div>
               </div>

@@ -46,8 +46,13 @@ export const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = (
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs select-none">
-      <div className="w-full max-w-lg bg-white rounded-xl border border-black/15 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="delete-modal-title"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm select-none"
+    >
+      <div className="w-full max-w-lg bg-white rounded-xl border border-black/15 shadow-2xl overflow-hidden transition-transform duration-200">
         {/* Modal Header */}
         <div className="p-6 bg-red-50 border-b border-red-200 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -55,7 +60,7 @@ export const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = (
               <AlertTriangle className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-extrabold text-red-950 uppercase tracking-tight">
+              <h3 id="delete-modal-title" className="text-base font-extrabold text-red-950 uppercase tracking-tight">
                 DELETE {entityType}?
               </h3>
               <p className="text-[11px] font-mono text-red-700">
@@ -124,7 +129,7 @@ export const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = (
             <button
               type="submit"
               disabled={!isDeleteEnabled}
-              className={`px-6 py-2.5 rounded-md text-xs font-mono font-bold uppercase transition-colors shadow-xs ${
+              className={`px-6 py-2.5 rounded-md text-xs font-mono font-bold uppercase transition-colors shadow-sm ${
                 isDeleteEnabled
                   ? 'bg-red-600 hover:bg-red-700 text-white cursor-pointer'
                   : 'bg-neutral-200 text-neutral-400 cursor-not-allowed border border-neutral-300'

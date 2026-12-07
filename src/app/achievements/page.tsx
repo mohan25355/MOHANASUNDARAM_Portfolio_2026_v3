@@ -28,12 +28,21 @@ export const metadata: Metadata = {
       'Hackathon awards, EcoVision AI published patent application (202541061145 A), and Anti-Malpractice Paper Detection Device registered design (466085-001).',
     url: `${siteUrl}/achievements`,
     type: 'website',
+    images: [
+      {
+        url: `${siteUrl}/images/projects/ecovision-real.jpg`,
+        width: 1200,
+        height: 675,
+        alt: 'Hackathon awards and intellectual property records by Mohanasundaram B',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Achievements & Intellectual Property — Mohanasundaram B',
     description:
       'Verified hackathon awards, published Indian patent application, and registered industrial design by Mohanasundaram B.',
+    images: [`${siteUrl}/images/projects/ecovision-real.jpg`],
   },
 };
 
@@ -74,13 +83,27 @@ export default async function AchievementsPage() {
 
       <Navbar resumeUrl={profile.resumeUrl} />
 
-      <main className="pt-32 pb-24 max-w-7xl mx-auto px-6 md:px-12 space-y-20">
+      <main id="main-content" className="pt-28 sm:pt-32 pb-24 max-w-7xl mx-auto px-4 sm:px-6 md:px-12 space-y-16 sm:space-y-20">
+        <nav aria-label="Breadcrumb">
+          <ol className="flex items-center gap-2 text-xs font-mono text-neutral-600">
+            <li>
+              <Link href="/" className="hover:text-black transition-colors">
+                Home
+              </Link>
+            </li>
+            <li aria-hidden="true">/</li>
+            <li aria-current="page" className="font-semibold text-neutral-900">
+              Achievements &amp; Intellectual Property
+            </li>
+          </ol>
+        </nav>
+
         {/* Page Hero */}
         <div className="max-w-3xl">
-          <span className="text-xs font-mono uppercase tracking-widest text-neutral-500 block mb-3">
+          <span className="text-xs font-mono uppercase tracking-widest text-neutral-600 block mb-3">
             EVIDENCE, HACKATHONS &amp; INTELLECTUAL PROPERTY
           </span>
-          <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight text-neutral-950 mb-6">
+          <h1 className="text-[clamp(2rem,5vw,3.75rem)] font-extrabold tracking-tight text-neutral-950 mb-6">
             Achievements &amp; Intellectual Property
           </h1>
           <p className="text-base sm:text-lg text-neutral-600 leading-relaxed">
@@ -112,7 +135,7 @@ export default async function AchievementsPage() {
                 return (
                   <article
                     key={ip.id}
-                    className="bg-[#F7F7F5] rounded-2xl overflow-hidden editorial-border flex flex-col justify-between shadow-2xs hover:border-black/30 transition-all"
+                    className="bg-[#F7F7F5] rounded-2xl overflow-hidden editorial-border flex flex-col justify-between shadow-sm hover:border-black/30 transition-all"
                   >
                     {ip.coverImageUrl && (
                       <div className="relative w-full aspect-[16/9] bg-neutral-200 border-b border-black/10">
@@ -253,7 +276,7 @@ export default async function AchievementsPage() {
                 <Link
                   key={item.id}
                   href={`/achievements/${item.slug}`}
-                  className="group flex flex-col h-full bg-[#F7F7F5] rounded-xl overflow-hidden editorial-border hover:border-black/30 transition-all duration-300 hover:-translate-y-1 shadow-2xs"
+                  className="group flex flex-col h-full bg-[#F7F7F5] rounded-xl overflow-hidden editorial-border hover:border-black/30 transition-all duration-300 hover:-translate-y-1 shadow-sm"
                 >
                   <div className="relative w-full aspect-[16/10] overflow-hidden bg-neutral-200 border-b border-black/5">
                     <SafeMediaImage
@@ -305,7 +328,7 @@ export default async function AchievementsPage() {
         </section>
       </main>
 
-      <Footer socialLinks={socialLinks} resumeUrl={profile.resumeUrl} />
+      <Footer profile={profile} socialLinks={socialLinks} resumeUrl={profile.resumeUrl} />
     </div>
   );
 }

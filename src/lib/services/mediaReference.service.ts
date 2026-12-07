@@ -44,7 +44,10 @@ export async function findMediaReferences(fileId: string): Promise<number> {
       projectsCol.find({}, { projection: { coverImageFileId: 1, coverImageUrl: 1, coverImage: 1, homepageImageFileId: 1, homepageImage: 1, gallery: 1 } }).toArray(),
       achCol.find({}, { projection: { coverImageFileId: 1, coverImageUrl: 1, coverImage: 1, certificateFileId: 1, certificateUrl: 1 } }).toArray(),
       ipCol.find({}, { projection: { documentFileId: 1, documentUrl: 1, coverImageFileId: 1, coverImageUrl: 1 } }).toArray(),
-      settingsCol.findOne({ _id: 'profile' as any }, { projection: { portraitFileId: 1, portraitUrl: 1, lifestyleImageUrl: 1 } }),
+      settingsCol.findOne(
+        { _id: 'profile' as any },
+        { projection: { portraitFileId: 1, portraitUrl: 1, lifestyleImageUrl: 1, resumeFileId: 1, resumeUrl: 1 } }
+      ),
       testCol.find({}, { projection: { authorImage: 1 } }).toArray(),
     ]);
 
@@ -76,6 +79,8 @@ export async function findMediaReferences(fileId: string): Promise<number> {
       referenceCount += countUrlMatches(profileDoc.portraitFileId, urlPattern, fileId);
       referenceCount += countUrlMatches(profileDoc.portraitUrl, urlPattern, fileId);
       referenceCount += countUrlMatches(profileDoc.lifestyleImageUrl, urlPattern, fileId);
+      referenceCount += countUrlMatches(profileDoc.resumeFileId, urlPattern, fileId);
+      referenceCount += countUrlMatches(profileDoc.resumeUrl, urlPattern, fileId);
     }
 
     for (const t of testimonials) {

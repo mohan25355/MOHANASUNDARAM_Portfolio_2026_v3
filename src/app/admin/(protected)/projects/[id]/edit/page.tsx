@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   Save,
@@ -23,6 +24,7 @@ interface EditProjectPageProps {
 }
 
 export default function EditProjectPage({ params }: EditProjectPageProps) {
+  const router = useRouter();
   const [project, setProject] = useState<Project | null>(null);
   const [allAchievements, setAllAchievements] = useState<Achievement[]>([]);
   const [allIpRecords, setAllIpRecords] = useState<IntellectualPropertyRecord[]>([]);
@@ -50,6 +52,10 @@ export default function EditProjectPage({ params }: EditProjectPageProps) {
           fetch('/api/admin/intellectual-property', { cache: 'no-store' }),
         ]);
 
+        if (projRes.status === 401 || achRes.status === 401 || ipRes.status === 401) {
+          router.replace('/admin/login');
+          return;
+        }
         if (!projRes.ok) {
           throw new Error(`Failed to load projects (HTTP ${projRes.status})`);
         }
@@ -71,7 +77,7 @@ export default function EditProjectPage({ params }: EditProjectPageProps) {
       }
     }
     loadData();
-  }, [params.id]);
+  }, [params.id, router]);
 
   if (isLoading) {
     return (
@@ -137,6 +143,10 @@ export default function EditProjectPage({ params }: EditProjectPageProps) {
         body: JSON.stringify({ project }),
       });
 
+      if (res.status === 401) {
+        router.replace('/admin/login');
+        return;
+      }
       const resData = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(resData.error || 'Failed to save project');
@@ -149,6 +159,7 @@ export default function EditProjectPage({ params }: EditProjectPageProps) {
       setIsSaving(false);
       setSaveStatus('saved');
       setStatusMsg(`✓ Saved at ${new Date().toLocaleTimeString()}`);
+      router.refresh();
     } catch (err: any) {
       setIsSaving(false);
       setSaveStatus('error');

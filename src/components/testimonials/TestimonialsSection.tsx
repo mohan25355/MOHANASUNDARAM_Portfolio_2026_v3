@@ -34,14 +34,14 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({
       {/* Background Subtle Dark Grid */}
       <div className="absolute inset-0 opacity-[0.1] bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none" />
 
-      <div className="max-w-7xl mx-auto px-6 md:px-12 relative z-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 relative z-10">
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 pb-6 border-b border-white/10 gap-4">
           <div>
-            <span className="text-xs font-mono uppercase tracking-widest text-neutral-400 block mb-2">
+            <span className="text-xs font-mono uppercase tracking-widest text-neutral-300 block mb-2">
               06 / FEEDBACK
             </span>
-            <h2 className="text-3xl md:text-5xl font-extrabold tracking-tight text-white">
+            <h2 className="text-[clamp(1.85rem,4vw,3rem)] font-extrabold tracking-tight text-white">
               What People Say
             </h2>
           </div>
@@ -49,15 +49,17 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({
           {/* Slider Controls */}
           <div className="flex items-center gap-3">
             <button
+              type="button"
               onClick={handlePrev}
-              className="w-10 h-10 rounded-full border border-white/20 bg-[#151515] flex items-center justify-center text-white hover:bg-white hover:text-black transition-colors"
+              className="w-11 h-11 rounded-full border border-white/25 bg-[#151515] flex items-center justify-center text-white hover:bg-white hover:text-black transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               aria-label="Previous testimonial"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
             <button
+              type="button"
               onClick={handleNext}
-              className="w-10 h-10 rounded-full border border-white/20 bg-[#151515] flex items-center justify-center text-white hover:bg-white hover:text-black transition-colors"
+              className="w-11 h-11 rounded-full border border-white/25 bg-[#151515] flex items-center justify-center text-white hover:bg-white hover:text-black transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               aria-label="Next testimonial"
             >
               <ChevronRight className="w-5 h-5" />
@@ -70,15 +72,15 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({
           {verifiedTestimonials.map((t, idx) => (
             <motion.div
               key={t.id}
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: idx * 0.1 }}
+              viewport={{ once: true, amount: 0.1 }}
+              transition={{ duration: 0.45, delay: idx * 0.08 }}
               className="bg-[#151515] border border-[#2A2A2A] rounded-xl p-8 flex flex-col justify-between relative group hover:border-white/30 transition-all duration-300"
             >
               <div>
-                <Quote className="w-8 h-8 text-neutral-600 mb-6 group-hover:text-white transition-colors" />
-                <p className="text-sm md:text-base text-neutral-300 leading-relaxed italic mb-8">
+                <Quote aria-hidden="true" className="w-8 h-8 text-neutral-400 mb-6 group-hover:text-white transition-colors" />
+                <p className="text-sm md:text-base text-neutral-200 leading-relaxed italic mb-8">
                   &ldquo;{t.quote}&rdquo;
                 </p>
               </div>
@@ -88,10 +90,10 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({
                   {t.authorName.charAt(0)}
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-white leading-tight">
+                  <h3 className="text-sm font-bold text-white leading-tight">
                     {t.authorName}
-                  </h4>
-                  <p className="text-xs text-neutral-400 mt-0.5">
+                  </h3>
+                  <p className="text-xs text-neutral-300 mt-0.5">
                     {t.authorRole}
                   </p>
                 </div>
@@ -109,11 +111,11 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -20 }}
               transition={{ duration: 0.3 }}
-              className="bg-[#151515] border border-[#2A2A2A] rounded-xl p-8 flex flex-col justify-between"
+              className="bg-[#151515] border border-[#2A2A2A] rounded-xl p-6 sm:p-8 flex flex-col justify-between"
             >
               <div>
-                <Quote className="w-8 h-8 text-neutral-600 mb-6" />
-                <p className="text-base text-neutral-300 leading-relaxed italic mb-8">
+                <Quote aria-hidden="true" className="w-8 h-8 text-neutral-400 mb-6" />
+                <p className="text-base text-neutral-200 leading-relaxed italic mb-8">
                   &ldquo;{verifiedTestimonials[currentIndex].quote}&rdquo;
                 </p>
               </div>
@@ -123,10 +125,10 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({
                   {verifiedTestimonials[currentIndex].authorName.charAt(0)}
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-white leading-tight">
+                  <h3 className="text-sm font-bold text-white leading-tight">
                     {verifiedTestimonials[currentIndex].authorName}
-                  </h4>
-                  <p className="text-xs text-neutral-400 mt-0.5">
+                  </h3>
+                  <p className="text-xs text-neutral-300 mt-0.5">
                     {verifiedTestimonials[currentIndex].authorRole}
                   </p>
                 </div>

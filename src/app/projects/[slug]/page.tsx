@@ -115,7 +115,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
 
       <Navbar resumeUrl={profile.resumeUrl} />
 
-      <main className="pt-32 pb-24 max-w-5xl mx-auto px-6 md:px-12">
+      <main id="main-content" className="pt-28 sm:pt-32 pb-24 max-w-5xl mx-auto px-4 sm:px-6 md:px-12">
         {/* Back Link */}
         <Link
           href="/projects"
@@ -137,7 +137,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
             <span className="text-xs font-mono text-neutral-500">{project.year}</span>
           </div>
 
-          <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight text-neutral-950 mb-6">
+          <h1 className="text-[clamp(1.85rem,5vw,3.75rem)] font-extrabold tracking-tight text-neutral-950 mb-6">
             {project.title}
           </h1>
 
@@ -156,7 +156,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
                 href={project.liveDemoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-black text-white text-xs font-mono font-semibold tracking-wide uppercase rounded-md hover:bg-neutral-800 transition-colors shadow-2xs"
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-black text-white text-xs font-mono font-semibold tracking-wide uppercase rounded-md hover:bg-neutral-800 transition-colors shadow-sm"
               >
                 <span>Live Demo</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -175,7 +175,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
             )}
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 bg-[#F7F7F5] rounded-lg border border-black/5 text-xs font-mono">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-4 bg-[#F7F7F5] rounded-lg border border-black/5 text-xs font-mono">
             <div>
               <span className="text-neutral-500 block uppercase text-[10px]">Role</span>
               <span className="font-bold text-neutral-900">{project.role}</span>
@@ -196,7 +196,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
         </div>
 
         {/* Cover Graphic / Image */}
-        <div className="mb-16 rounded-xl overflow-hidden shadow-xs relative aspect-[16/9] bg-neutral-900 border border-black/15">
+        <div className="mb-16 rounded-xl overflow-hidden shadow-sm relative aspect-[16/9] bg-neutral-900 border border-black/15">
           <SafeMediaImage
             src={coverImage}
             alt={project.coverImageAlt || `${project.title} showcase by Mohanasundaram B`}
@@ -372,9 +372,9 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
                     <span className="text-[10px] font-mono uppercase font-bold text-neutral-500 block mb-1">
                       {ach.category} — {ach.result}
                     </span>
-                    <h4 className="text-base font-bold text-neutral-950 group-hover:text-black mb-2">
+                    <h3 className="text-base font-bold text-neutral-950 group-hover:text-black mb-2">
                       {ach.title}
-                    </h4>
+                    </h3>
                     <p className="text-xs text-neutral-600 line-clamp-2">{ach.eventMemory}</p>
                   </Link>
                 ))}
@@ -384,7 +384,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
         </div>
       </main>
 
-      <Footer socialLinks={socialLinks} resumeUrl={profile.resumeUrl} />
+      <Footer profile={profile} socialLinks={socialLinks} resumeUrl={profile.resumeUrl} />
     </div>
   );
 }

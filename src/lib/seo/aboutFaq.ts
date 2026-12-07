@@ -36,27 +36,33 @@ export function buildAboutFaqItems(params: {
     )
     .join('; ');
 
+  const aiProjectNames = projects
+    .filter((p) => p.category === 'AI / ML' || /ai|vision|learning|forecasting/i.test(p.title))
+    .map((p) => `${p.title} (${p.status})`)
+    .join(', ');
+
   return [
     {
-      question: 'Who is Mohanasundaram?',
-      answer: `${profile.name} is a ${profile.degree} student (Class of ${profile.graduationYear}, CGPA ${profile.cgpa}) at ${profile.college} in ${profile.location}, and a software engineer, AI developer, and full-stack developer.`,
+      question: 'Who is Mohanasundaram B?',
+      answer: `${profile.name} is a ${profile.degree} student (Class of ${profile.graduationYear}, CGPA ${profile.cgpa}) at ${profile.college} in ${profile.location}, and a Software Engineer, AI Developer, and Full-Stack Builder.`,
     },
     {
-      question: 'What does he specialize in?',
-      answer:
-        'He specializes in full-stack web engineering (React, Next.js, TypeScript, Node.js, MongoDB), CNN-based image classification and computer vision systems, and applied AI integration for practical software products.',
-    },
-    {
-      question: 'What technologies does he work with?',
+      question: "What are Mohanasundaram's technical skills?",
       answer:
         techList ||
         'HTML5, CSS3, JavaScript, React, Next.js, TypeScript, Tailwind CSS, Node.js, REST APIs, Python, MongoDB, Firebase, Computer Vision, and Git/GitHub.',
     },
     {
-      question: 'What projects has he developed?',
+      question: 'What projects has Mohanasundaram developed?',
       answer:
         projectNames ||
         'EcoVision AI, AI Electricity Load Forecasting System, AI Crop Disease Prediction, Smart 4-DOF Robotic Crane, Trend Hunters Digital Platform, Dine Fine Smart Menu, and Touristo Travel Platform.',
+    },
+    {
+      question: 'What AI and machine learning projects has he built?',
+      answer:
+        aiProjectNames ||
+        'EcoVision AI (CNN-based leaf plant identification and crop diagnostics, Indian Patent Application No. 202541061145 A), AI Electricity Load Forecasting System (time-series grid load prediction), and AI Crop Disease Prediction (MobileNetV2 pathology analyzer).',
     },
     {
       question: 'What hackathon awards has he received?',
@@ -71,12 +77,12 @@ export function buildAboutFaqItems(params: {
         'EcoVision AI published patent application No. 202541061145 A (filed 26 June 2025, published 11 July 2025, Patent Office Journal No. 28/2025, first inventor Mohanasundaram B) and Anti-Malpractice Paper Detection Device registered design No. 466085-001 (registered 17 July 2025, certificate issued 19 January 2026, Class 10-05, owner/applicant Mohanasundaram B).',
     },
     {
-      question: 'What companies and opportunities is he interested in?',
+      question: 'Is Mohanasundaram available for internships?',
       answer:
-        'He is interested in software engineering internships, full-stack web development roles, applied AI and computer vision engineering teams, and technology product collaborations with startups and software engineering organizations.',
+        'Yes. Mohanasundaram B is open to software engineering internships, full-stack web development roles (Next.js/React/Node.js), applied AI & computer vision engineering teams, and startup product collaborations.',
     },
     {
-      question: 'How can someone contact him?',
+      question: 'How can someone contact Mohanasundaram?',
       answer: `You can contact Mohanasundaram B directly by email at ${profile.contact.email}, through the contact form at /contact, or via LinkedIn (${profile.contact.socials.linkedin}) and GitHub (${profile.contact.socials.github}).`,
     },
   ];

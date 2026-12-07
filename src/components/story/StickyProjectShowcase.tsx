@@ -45,13 +45,13 @@ export const StickyProjectShowcase: React.FC<StickyProjectShowcaseProps> = ({
 
   return (
     <section id="chapter-04" data-nav-theme="light" className="py-24 md:py-32 bg-[#F7F7F5] editorial-border-top relative">
-      <div className="max-w-7xl mx-auto px-6 md:px-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12">
         {/* Chapter Header */}
         <div className="max-w-3xl mb-16">
-          <span className="text-xs font-mono uppercase tracking-widest text-neutral-500 block mb-3">
+          <span className="text-xs font-mono uppercase tracking-widest text-neutral-600 block mb-3">
             {sectionConfig?.eyebrow || '04 / BUILDING REAL THINGS'}
           </span>
-          <h2 className="text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-neutral-950 leading-[1.05] mb-6 whitespace-pre-line">
+          <h2 className="text-[clamp(1.85rem,4.5vw,3.75rem)] font-extrabold tracking-tight text-neutral-950 leading-[1.05] mb-6 whitespace-pre-line">
             &ldquo;{sectionConfig?.heading || 'Then ideas became products.'}&rdquo;
           </h2>
           <p className="text-base sm:text-lg text-neutral-700 leading-relaxed">
@@ -64,7 +64,7 @@ export const StickyProjectShowcase: React.FC<StickyProjectShowcaseProps> = ({
         <div className="hidden lg:grid grid-cols-12 gap-12 items-start">
           {/* Left Side Project Selector List */}
           <div className="col-span-5 flex flex-col gap-6 sticky top-28">
-            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-neutral-400">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-neutral-600">
               {sectionConfig?.featuredLabel || 'FEATURED PRODUCT CASE STUDIES'} ({featured.length})
             </span>
 
@@ -76,9 +76,8 @@ export const StickyProjectShowcase: React.FC<StickyProjectShowcaseProps> = ({
               const targetUrl = resolveContentUrl(proj);
 
               return (
-                <button
+                <div
                   key={proj.id}
-                  onClick={() => setActiveIdx(idx)}
                   onMouseEnter={() => setActiveIdx(idx)}
                   className={`w-full text-left p-6 rounded-xl border transition-all duration-300 ${
                     isActive
@@ -86,22 +85,29 @@ export const StickyProjectShowcase: React.FC<StickyProjectShowcaseProps> = ({
                       : 'bg-transparent border-black/10 hover:border-black/30'
                   }`}
                 >
-                  <div className="flex items-center justify-between text-xs font-mono mb-2">
-                    <span className={`font-bold ${isActive ? 'text-black' : 'text-neutral-400'}`}>
-                      0{idx + 1} / {proj.category}
-                    </span>
-                    <span className="text-neutral-400">{proj.year}</span>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveIdx(idx)}
+                    aria-expanded={isActive}
+                    className="w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black rounded"
+                  >
+                    <div className="flex items-center justify-between text-xs font-mono mb-2">
+                      <span className={`font-bold ${isActive ? 'text-black' : 'text-neutral-600'}`}>
+                        0{idx + 1} / {proj.category}
+                      </span>
+                      <span className="text-neutral-600">{proj.year}</span>
+                    </div>
 
-                  <h3 className={`text-xl font-extrabold tracking-tight mb-2 ${isActive ? 'text-black' : 'text-neutral-700'}`}>
-                    {titleText}
-                  </h3>
+                    <h3 className={`text-xl font-extrabold tracking-tight ${isActive ? 'text-black mb-2' : 'text-neutral-800'}`}>
+                      {titleText}
+                    </h3>
+                  </button>
 
                   {isActive && (
                     <motion.div
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: 'auto' }}
-                      transition={{ duration: 0.3 }}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ duration: 0.2 }}
                       className="space-y-4 pt-2"
                     >
                       <p className="text-xs text-neutral-600 leading-relaxed">
@@ -109,12 +115,12 @@ export const StickyProjectShowcase: React.FC<StickyProjectShowcaseProps> = ({
                       </p>
 
                       <div className="flex items-center justify-between pt-3 border-t border-black/10">
-                        <span className="text-[10px] font-mono font-bold uppercase text-neutral-500">
+                        <span className="text-[10px] font-mono font-bold uppercase text-neutral-600">
                           {badgeText}
                         </span>
                         <Link
                           href={targetUrl}
-                          className="inline-flex items-center gap-1.5 text-xs font-bold text-black hover:underline"
+                          className="inline-flex items-center gap-1.5 text-xs font-bold text-black hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black rounded"
                         >
                           <span>{proj.homepageCtaLabel || 'Explore Case Study'}</span>
                           <ArrowUpRight className="w-3.5 h-3.5" />
@@ -122,7 +128,7 @@ export const StickyProjectShowcase: React.FC<StickyProjectShowcaseProps> = ({
                       </div>
                     </motion.div>
                   )}
-                </button>
+                </div>
               );
             })}
           </div>
@@ -202,13 +208,14 @@ export const StickyProjectShowcase: React.FC<StickyProjectShowcaseProps> = ({
             const imgUrl = resolveProjectImage(proj);
             const targetUrl = resolveContentUrl(proj);
             return (
-              <div key={proj.id} className="bg-white rounded-xl border border-black/10 shadow-2xs overflow-hidden">
+              <div key={proj.id} className="bg-white rounded-xl border border-black/10 shadow-sm overflow-hidden">
                 {imgUrl && !brokenImages[proj.id] ? (
                   <div className="relative w-full aspect-[16/10] bg-neutral-900">
                     <Image
                       src={imgUrl}
-                      alt={proj.title}
+                      alt={proj.homepageImageAlt || proj.coverImageAlt || proj.title}
                       fill
+                      sizes="(max-width: 1024px) 100vw, 50vw"
                       unoptimized={Boolean(imgUrl.startsWith('/api/'))}
                       onError={() => setBrokenImages((prev) => ({ ...prev, [proj.id]: true }))}
                       className="object-cover"
@@ -222,10 +229,10 @@ export const StickyProjectShowcase: React.FC<StickyProjectShowcaseProps> = ({
                   />
                 )}
                 <div className="p-6">
-                  <span className="text-xs font-mono font-bold text-neutral-400 block mb-1">0{idx + 1} / {proj.category}</span>
+                  <span className="text-xs font-mono font-bold text-neutral-600 block mb-1">0{idx + 1} / {proj.category}</span>
                   <h3 className="text-xl font-extrabold text-neutral-950 mb-2">{proj.homepageShortTitle || proj.title}</h3>
                   <p className="text-xs text-neutral-600 mb-4">{proj.homepageDescription || proj.shortDescription}</p>
-                  <Link href={targetUrl} className="text-xs font-bold text-black underline flex items-center gap-1">
+                  <Link href={targetUrl} className="text-xs font-bold text-black underline inline-flex items-center gap-1 py-1">
                     <span>{proj.homepageCtaLabel || 'View Project Details'}</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </Link>

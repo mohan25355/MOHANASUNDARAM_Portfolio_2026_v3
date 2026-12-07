@@ -38,30 +38,30 @@ export const CompetitionDarkChapter: React.FC<CompetitionDarkChapterProps> = ({
     <section
       id="chapter-05"
       data-nav-theme="dark"
-      className="py-28 md:py-36 bg-[#080808] text-white relative overflow-hidden border-t border-white/10 select-none"
+      className="py-24 md:py-36 bg-[#080808] text-white relative overflow-hidden border-t border-white/10"
     >
       {/* Subtle Background Radial Grid */}
       <div className="absolute inset-0 opacity-[0.1] bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:32px_32px] pointer-events-none" />
 
-      <div className="max-w-7xl mx-auto px-6 md:px-12 relative z-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 relative z-10">
         {/* Chapter Header */}
         <div className="max-w-4xl mb-16">
-          <span className="text-xs font-mono uppercase tracking-widest text-neutral-400 block mb-3 border border-white/20 px-3 py-1 rounded-full w-fit">
+          <span className="text-xs font-mono uppercase tracking-widest text-neutral-300 block mb-3 border border-white/20 px-3 py-1 rounded-full w-fit">
             {sectionConfig?.eyebrow || '05 / TESTING MYSELF UNDER PRESSURE'}
           </span>
 
-          <h2 className="text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-white leading-[1.05] mb-6 whitespace-pre-line">
+          <h2 className="text-[clamp(1.85rem,4.5vw,3.75rem)] font-extrabold tracking-tight text-white leading-[1.05] mb-6 whitespace-pre-line">
             &ldquo;{sectionConfig?.heading || 'Building taught me skills.\nCompetition taught me pressure.'}&rdquo;
           </h2>
 
-          <p className="text-base sm:text-lg text-neutral-400 leading-relaxed whitespace-pre-line">
+          <p className="text-base sm:text-lg text-neutral-300 leading-relaxed whitespace-pre-line">
             {sectionConfig?.description ||
               'Hackathons forced me to convert software concepts into working code against strict countdown clocks. Rapid decision-making, core feature scoping, and teamwork under stress defined these milestones.'}
           </p>
         </div>
 
         {/* Hackathon Micro-Stories Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
           {hackathons.map((item, idx) => {
             const cardTitle = item.homepageTitle || item.title;
             const cardDesc = item.homepageDescription || item.eventMemory;
@@ -73,24 +73,25 @@ export const CompetitionDarkChapter: React.FC<CompetitionDarkChapterProps> = ({
             return (
               <motion.div
                 key={item.id}
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 16 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: idx * 0.1 }}
+                viewport={{ once: true, amount: 0.1 }}
+                transition={{ duration: 0.45, delay: idx * 0.08 }}
               >
                 <Link
                   href={targetUrl}
-                  className="group flex flex-col justify-between h-full bg-[#141414] border border-[#2A2A2A] rounded-xl overflow-hidden hover:border-white/40 transition-all duration-300 shadow-xl"
+                  className="group flex flex-col justify-between h-full bg-[#141414] border border-[#2A2A2A] rounded-xl overflow-hidden hover:border-white/40 transition-all duration-300 shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 >
                   <div>
                     {imageUrl && !brokenImages[item.id] && (
                       <div className="relative w-full aspect-[16/9] bg-neutral-900 overflow-hidden">
                         <Image
                           src={imageUrl}
-                          alt={cardTitle}
+                          alt={item.coverImageAlt || cardTitle}
                           fill
+                          loading="lazy"
                           unoptimized={Boolean(imageUrl.startsWith('/api/'))}
-                          sizes="(max-width: 768px) 100vw, 33vw"
+                          sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
                           onError={() =>
                             setBrokenImages((prev) => ({ ...prev, [item.id]: true }))
                           }
@@ -100,8 +101,8 @@ export const CompetitionDarkChapter: React.FC<CompetitionDarkChapterProps> = ({
                       </div>
                     )}
 
-                    <div className="p-8">
-                      <div className="flex items-center justify-between text-xs font-mono text-neutral-400 mb-4">
+                    <div className="p-6 sm:p-8">
+                      <div className="flex items-center justify-between gap-2 text-xs font-mono text-neutral-300 mb-4">
                         <span>{item.date}</span>
                         <span className="px-2.5 py-1 bg-white text-black font-bold uppercase rounded-full text-[10px]">
                           {badgeText}
@@ -112,17 +113,17 @@ export const CompetitionDarkChapter: React.FC<CompetitionDarkChapterProps> = ({
                         {cardTitle}
                       </h3>
 
-                      <span className="text-xs font-mono text-neutral-500 block mb-4">
+                      <span className="text-xs font-mono text-neutral-300 block mb-4">
                         Organized by {item.organizer}
                       </span>
 
-                      <p className="text-xs text-neutral-400 leading-relaxed line-clamp-4 italic mb-6">
+                      <p className="text-xs text-neutral-300 leading-relaxed line-clamp-4 italic mb-6">
                         &ldquo;{cardDesc}&rdquo;
                       </p>
                     </div>
                   </div>
 
-                  <div className="px-8 pb-8 pt-4 border-t border-white/10 flex items-center justify-between text-xs font-mono text-white group-hover:text-neutral-300">
+                  <div className="px-6 sm:px-8 pb-6 sm:pb-8 pt-4 border-t border-white/10 flex items-center justify-between text-xs font-mono text-white group-hover:text-neutral-200">
                     <span>{ctaLabel}</span>
                     <ArrowUpRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                   </div>

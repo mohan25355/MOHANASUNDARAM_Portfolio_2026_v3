@@ -79,12 +79,17 @@ export const ContactClient: React.FC<ContactClientProps> = ({
   }, [publicKey]);
 
   useEffect(() => {
+    if (initialProfile) return;
+    let active = true;
     async function loadProfile() {
       const p = await dataService.getProfile();
-      if (p) setProfile(p);
+      if (active && p) setProfile(p);
     }
     loadProfile();
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [initialProfile]);
 
   const contact = profile?.contact || INITIAL_PROFILE.contact;
   const whatsappMsg = encodeURIComponent(
@@ -213,15 +218,15 @@ export const ContactClient: React.FC<ContactClientProps> = ({
     <div className="min-h-screen bg-white text-neutral-900">
       <Navbar resumeUrl={profile?.resumeUrl} />
 
-      <main className="pt-32 pb-24 max-w-7xl mx-auto px-6 md:px-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16">
+      <main id="main-content" className="pt-28 sm:pt-32 pb-24 max-w-7xl mx-auto px-4 sm:px-6 md:px-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
           {/* Left — Info & Centralized Contact Details */}
-          <div className="lg:col-span-5 flex flex-col justify-between space-y-10">
+          <div className="lg:col-span-5 flex flex-col justify-between space-y-10 min-w-0">
             <div>
-              <span className="text-xs font-mono uppercase tracking-widest text-neutral-500 block mb-3">
+              <span className="text-xs font-mono uppercase tracking-widest text-neutral-600 block mb-3">
                 GET IN TOUCH
               </span>
-              <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight text-neutral-950 mb-6">
+              <h1 className="text-[clamp(2rem,5vw,3.75rem)] font-extrabold tracking-tight text-neutral-950 mb-6">
                 Let&apos;s Build Something Meaningful.
               </h1>
               <p className="text-base text-neutral-600 leading-relaxed mb-8">
@@ -231,9 +236,9 @@ export const ContactClient: React.FC<ContactClientProps> = ({
 
             {/* DIRECT CONTACT SECTION */}
             <div className="space-y-6 pt-8 border-t border-black/10">
-              <h3 className="text-xs font-mono font-bold uppercase tracking-widest text-neutral-400">
+              <h2 className="text-xs font-mono font-bold uppercase tracking-widest text-neutral-600">
                 CONTACT DIRECTLY
-              </h3>
+              </h2>
 
               <div className="space-y-4">
                 {/* EMAIL ACTION */}
@@ -308,10 +313,10 @@ export const ContactClient: React.FC<ContactClientProps> = ({
 
             {/* FIND ME ONLINE SECTION */}
             <div className="pt-6 border-t border-black/10">
-              <h3 className="text-xs font-mono font-bold uppercase tracking-widest text-neutral-400 mb-4">
+              <h2 className="text-xs font-mono font-bold uppercase tracking-widest text-neutral-600 mb-4">
                 FIND ME ONLINE
-              </h3>
-              <div className="grid grid-cols-3 gap-3">
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <a
                   href={contact.socials.linkedin}
                   target="_blank"
@@ -358,14 +363,14 @@ export const ContactClient: React.FC<ContactClientProps> = ({
           </div>
 
           {/* Right — Form */}
-          <div className="lg:col-span-7 bg-[#F7F7F5] p-8 md:p-12 rounded-xl border border-black/10 shadow-2xs">
+          <div className="lg:col-span-7 bg-[#F7F7F5] p-6 sm:p-8 md:p-12 rounded-xl border border-black/10 shadow-sm min-w-0">
             {status === 'success' ? (
               /* ── SUCCESS STATE ── */
               <div role="status" aria-live="polite" className="py-12 flex flex-col items-center text-center">
                 <div className="w-16 h-16 rounded-full bg-emerald-100 border border-emerald-300 flex items-center justify-center mb-4 text-emerald-700">
                   <CheckCircle2 className="w-8 h-8" />
                 </div>
-                <h3 className="text-2xl font-bold text-neutral-950 mb-2">Message Sent!</h3>
+                <h2 className="text-2xl font-bold text-neutral-950 mb-2">Message Sent!</h2>
                 <p className="text-sm text-neutral-600 max-w-sm mb-6">
                   Your message has been delivered to my inbox. I&apos;ll get back to you as soon as possible.
                 </p>
@@ -384,7 +389,7 @@ export const ContactClient: React.FC<ContactClientProps> = ({
             ) : (
               /* ── FORM STATE ── */
               <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-                <h3 className="text-xl font-bold text-neutral-950 mb-6">Send a Direct Message</h3>
+                <h2 className="text-xl font-bold text-neutral-950 mb-6">Send a Direct Message</h2>
 
                 {/* Honeypot — hidden from users, filled by bots */}
                 <input
@@ -504,7 +509,7 @@ export const ContactClient: React.FC<ContactClientProps> = ({
                     disabled={status === 'sending'}
                     className="w-full px-4 py-3 bg-white border border-black/15 rounded-md text-sm text-neutral-900 focus:outline-none focus:border-black focus:ring-2 focus:ring-black/10 disabled:opacity-60"
                   />
-                  <p className="text-[10px] font-mono text-neutral-400 text-right mt-1">
+                  <p className="text-[11px] font-mono text-neutral-600 text-right mt-1">
                     {message.length}/5000
                   </p>
                 </div>

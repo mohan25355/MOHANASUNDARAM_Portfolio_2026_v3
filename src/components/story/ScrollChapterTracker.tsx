@@ -137,7 +137,7 @@ export const ScrollChapterTracker: React.FC<ScrollChapterTrackerProps> = ({ chap
       ref={trackerRef}
       data-chapter-tracker="true"
       aria-label="Story chapters"
-      className="fixed right-3 sm:right-4 lg:right-6 top-1/2 -translate-y-1/2 z-40 hidden md:flex flex-col gap-2 select-none"
+      className="fixed right-2.5 xl:right-5 top-1/2 -translate-y-1/2 z-40 hidden md:flex flex-col gap-1.5 select-none"
     >
       {chapters.map((ch) => {
         const isActive = activeChapter === ch.number;
@@ -150,22 +150,27 @@ export const ScrollChapterTracker: React.FC<ScrollChapterTrackerProps> = ({ chap
               itemRefs.current[ch.id] = el;
             }}
             href={`#${ch.id}`}
+            aria-label={`Jump to chapter ${ch.number}: ${ch.title}`}
             aria-current={isActive ? 'location' : undefined}
-            className={`group flex items-center gap-2.5 justify-end text-right px-2.5 py-1 rounded-full transition-[color,background-color] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 ${
+            className={`group flex items-center gap-2 justify-end text-right px-2.5 py-1 rounded-full transition-[color,background-color,border-color] duration-200 ease-out border focus-visible:outline-none focus-visible:ring-2 ${
               isDark
-                ? 'hover:bg-white/10 focus-visible:ring-white/60'
-                : 'hover:bg-black/5 focus-visible:ring-black/50'
+                ? isActive
+                  ? 'bg-neutral-900/90 border-white/25 backdrop-blur-sm shadow-sm focus-visible:ring-white/70'
+                  : 'bg-neutral-950/60 border-transparent hover:bg-white/15 hover:border-white/20 focus-visible:ring-white/60'
+                : isActive
+                ? 'bg-white/95 border-black/15 backdrop-blur-sm shadow-sm focus-visible:ring-black/60'
+                : 'bg-white/70 border-transparent hover:bg-black/5 hover:border-black/10 focus-visible:ring-black/50'
             }`}
           >
             <span
-              className={`hidden lg:inline text-[10px] font-mono transition-[color,opacity] duration-200 ease-out ${
+              className={`hidden xl:inline text-[10px] font-mono transition-[color,opacity] duration-200 ease-out ${
                 isDark
                   ? isActive
                     ? 'text-white font-bold opacity-100'
-                    : 'text-neutral-300 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
+                    : 'text-neutral-200 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
                   : isActive
                   ? 'text-neutral-950 font-bold opacity-100'
-                  : 'text-neutral-600 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
+                  : 'text-neutral-700 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
               }`}
             >
               {ch.title}
@@ -176,11 +181,11 @@ export const ScrollChapterTracker: React.FC<ScrollChapterTrackerProps> = ({ chap
                 className={`text-[10px] font-mono font-bold transition-[color,transform] duration-200 ease-out ${
                   isDark
                     ? isActive
-                      ? 'text-white scale-110'
-                      : 'text-neutral-400 group-hover:text-white'
+                      ? 'text-white scale-105'
+                      : 'text-neutral-300 group-hover:text-white'
                     : isActive
-                    ? 'text-neutral-950 scale-110'
-                    : 'text-neutral-500 group-hover:text-neutral-950'
+                    ? 'text-neutral-950 scale-105'
+                    : 'text-neutral-600 group-hover:text-neutral-950'
                 }`}
               >
                 {ch.number}
@@ -189,11 +194,11 @@ export const ScrollChapterTracker: React.FC<ScrollChapterTrackerProps> = ({ chap
                 className={`w-2 h-2 rounded-full transition-[background-color,transform,box-shadow] duration-200 ease-out ${
                   isDark
                     ? isActive
-                      ? 'bg-white scale-125 ring-2 ring-white/35 shadow-[0_0_8px_rgba(255,255,255,0.45)]'
-                      : 'bg-neutral-500 group-hover:bg-neutral-200'
+                      ? 'bg-white scale-125 ring-2 ring-white/40 shadow-[0_0_8px_rgba(255,255,255,0.45)]'
+                      : 'bg-neutral-400 group-hover:bg-white'
                     : isActive
                     ? 'bg-neutral-950 scale-125 ring-2 ring-black/20'
-                    : 'bg-neutral-400 group-hover:bg-neutral-800'
+                    : 'bg-neutral-500 group-hover:bg-neutral-900'
                 }`}
               />
             </div>

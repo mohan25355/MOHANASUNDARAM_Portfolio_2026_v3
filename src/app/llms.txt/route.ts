@@ -70,6 +70,10 @@ ${achievements
   )
   .join('\n')}
 
+## Quick Facts & Opportunities
+- Open To: Software Engineering Internships, Full-Stack Web Development (React, Next.js, TypeScript, Node.js), Applied AI & Computer Vision Collaborations
+- Location: ${profile.location} (Tamil Nadu, India — Open for Remote Work)
+
 ## Pages
 - Home: ${siteUrl}
 - About & Q&A: ${siteUrl}/about
@@ -81,7 +85,7 @@ ${achievements
   return new NextResponse(content, {
     headers: {
       'Content-Type': 'text/plain; charset=utf-8',
-      'Cache-Control': 'public, max-age=3600, s-maxage=86400',
+      'Cache-Control': 'public, max-age=300, stale-while-revalidate=3600',
     },
   });
 }

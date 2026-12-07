@@ -1,4 +1,5 @@
 import React from 'react';
+import Link from 'next/link';
 import { Metadata } from 'next';
 import { serverDataService } from '@/lib/services/serverDataService';
 import { Navbar } from '@/components/navigation/Navbar';
@@ -28,12 +29,21 @@ export const metadata: Metadata = {
       'Verified biography, education at Mailam Engineering College, technical stack, projects, hackathon placements, and intellectual property records.',
     url: `${siteUrl}/about`,
     type: 'profile',
+    images: [
+      {
+        url: `${siteUrl}/images/profile-photo.jpg`,
+        width: 800,
+        height: 800,
+        alt: 'Mohanasundaram B — Software Engineer & AI Developer',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'About Mohanasundaram B',
     description:
       'Software Engineer, AI Developer & Full-Stack Builder — factual biography, projects, awards, and IP summary.',
+    images: [`${siteUrl}/images/profile-photo.jpg`],
   },
 };
 
@@ -118,7 +128,20 @@ export default async function AboutPage() {
 
       <Navbar resumeUrl={profile.resumeUrl} />
 
-      <main className="pt-28">
+      <main id="main-content" className="pt-28">
+        <nav aria-label="Breadcrumb" className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 pt-4">
+          <ol className="flex items-center gap-2 text-xs font-mono text-neutral-600">
+            <li>
+              <Link href="/" className="hover:text-black transition-colors">
+                Home
+              </Link>
+            </li>
+            <li aria-hidden="true">/</li>
+            <li aria-current="page" className="font-semibold text-neutral-900">
+              About
+            </li>
+          </ol>
+        </nav>
         <AboutSection
           profile={profile}
           faqItems={faqItems}
@@ -127,7 +150,7 @@ export default async function AboutPage() {
         <ExperienceSection experience={experience} />
       </main>
 
-      <Footer socialLinks={socialLinks} resumeUrl={profile.resumeUrl} />
+      <Footer profile={profile} socialLinks={socialLinks} resumeUrl={profile.resumeUrl} />
     </div>
   );
 }

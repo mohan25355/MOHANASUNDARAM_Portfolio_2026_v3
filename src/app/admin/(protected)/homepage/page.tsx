@@ -269,7 +269,7 @@ export default function AdminHomepageManagerPage() {
             <Link
               href="/"
               target="_blank"
-              className="px-4 py-2 bg-black text-white rounded-md text-xs font-mono font-semibold uppercase hover:bg-neutral-800 flex items-center gap-1.5 shadow-2xs"
+              className="px-4 py-2 bg-black text-white rounded-md text-xs font-mono font-semibold uppercase hover:bg-neutral-800 flex items-center gap-1.5 shadow-sm"
             >
               <span>PREVIEW HOMEPAGE ↗</span>
               <ExternalLink className="w-3.5 h-3.5" />
@@ -330,7 +330,7 @@ export default function AdminHomepageManagerPage() {
 
             {activeTab === 'projects' && (
               <div className="space-y-8">
-                <div className="bg-white rounded-xl border border-black/10 p-6 sm:p-8 shadow-2xs space-y-6">
+                <div className="bg-white rounded-xl border border-black/10 p-6 sm:p-8 shadow-sm space-y-6">
                   <div className="flex items-center justify-between border-b border-black/10 pb-4">
                     <div>
                       <h3 className="text-lg font-bold text-neutral-950">Projects Section Text Settings</h3>
@@ -411,7 +411,7 @@ export default function AdminHomepageManagerPage() {
                   </div>
                 </div>
 
-                <div className="bg-white rounded-xl border border-black/10 p-6 sm:p-8 shadow-2xs space-y-6">
+                <div className="bg-white rounded-xl border border-black/10 p-6 sm:p-8 shadow-sm space-y-6">
                   <h3 className="text-lg font-bold text-neutral-950 border-b border-black/10 pb-4">
                     Featured Projects List ({projects.filter((p) => p.showOnHomepage !== false).length} Active)
                   </h3>
@@ -484,7 +484,7 @@ export default function AdminHomepageManagerPage() {
 
             {activeTab === 'competitions' && (
               <div className="space-y-8">
-                <div className="bg-white rounded-xl border border-black/10 p-6 sm:p-8 shadow-2xs space-y-6">
+                <div className="bg-white rounded-xl border border-black/10 p-6 sm:p-8 shadow-sm space-y-6">
                   <div className="flex items-center justify-between border-b border-black/10 pb-4">
                     <div>
                       <h3 className="text-lg font-bold text-neutral-950">Competitions Section Text Settings</h3>
@@ -591,7 +591,7 @@ export default function AdminHomepageManagerPage() {
                   </div>
                 </div>
 
-                <div className="bg-white rounded-xl border border-black/10 p-6 sm:p-8 shadow-2xs space-y-6">
+                <div className="bg-white rounded-xl border border-black/10 p-6 sm:p-8 shadow-sm space-y-6">
                   <h3 className="text-lg font-bold text-neutral-950 border-b border-black/10 pb-4">
                     Featured Competitions &amp; Recognitions ({achievements.filter((a) => a.showOnHomepage !== false).length} Active)
                   </h3>

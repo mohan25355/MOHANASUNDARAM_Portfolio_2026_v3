@@ -1,12 +1,11 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { motion } from 'framer-motion';
 import { GraduationCap, Building2, HelpCircle } from 'lucide-react';
-import {
-  Profile,
-} from '@/types';
+import { Profile } from '@/types';
 import type { AboutFaqItem } from '@/lib/seo/aboutFaq';
 
 interface AboutSectionProps {
@@ -15,24 +14,31 @@ interface AboutSectionProps {
 }
 
 export const AboutSection: React.FC<AboutSectionProps> = ({ profile, faqItems = [] }) => {
+  const [imgError, setImgError] = useState(false);
+
   return (
-    <section className="py-24 bg-white">
-      <div className="max-w-7xl mx-auto px-6 md:px-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+    <section className="py-12 sm:py-20 bg-white">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
           {/* LEFT COLUMN: Portrait & Credentials */}
           <motion.div
-            initial={{ opacity: 0, x: -24 }}
+            initial={{ opacity: 0, x: -20 }}
             whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
+            viewport={{ once: true, amount: 0.1 }}
+            transition={{ duration: 0.55 }}
             className="lg:col-span-5 flex flex-col gap-6"
           >
-            <div className="relative w-full aspect-[4/5] rounded-xl overflow-hidden bg-neutral-100 editorial-border shadow-xs group">
-              {profile.lifestyleImageUrl ? (
-                <img
+            <div className="relative w-full max-w-md mx-auto lg:max-w-none aspect-[4/5] rounded-xl overflow-hidden bg-neutral-100 editorial-border shadow-sm group">
+              {profile.lifestyleImageUrl && !imgError ? (
+                <Image
                   src={profile.lifestyleImageUrl}
                   alt={`${profile.name} — Software Engineer & AI Developer`}
-                  className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                  fill
+                  priority
+                  unoptimized={Boolean(profile.lifestyleImageUrl.startsWith('/api/'))}
+                  sizes="(max-width: 1024px) 100vw, 42vw"
+                  onError={() => setImgError(true)}
+                  className="object-cover object-top transition-transform duration-500 group-hover:scale-105"
                 />
               ) : (
                 <div className="w-full h-full bg-gradient-to-br from-neutral-50 via-neutral-100 to-neutral-200 p-8 flex flex-col justify-between relative">
@@ -49,11 +55,11 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ profile, faqItems = 
             </div>
 
             {/* Quick Fact Pill Tags */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="p-4 bg-[#F7F7F5] rounded-lg border border-black/5 flex items-center gap-3">
-                <GraduationCap className="w-5 h-5 text-neutral-800 shrink-0" />
+                <GraduationCap className="w-5 h-5 text-neutral-800 shrink-0" aria-hidden="true" />
                 <div>
-                  <span className="text-[10px] font-mono text-neutral-500 uppercase tracking-wider block">
+                  <span className="text-[10px] font-mono text-neutral-600 uppercase tracking-wider block">
                     Degree
                   </span>
                   <span className="text-xs font-bold text-neutral-900">B.E. CSE ({profile.graduationYear})</span>
@@ -61,9 +67,9 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ profile, faqItems = 
               </div>
 
               <div className="p-4 bg-[#F7F7F5] rounded-lg border border-black/5 flex items-center gap-3">
-                <Building2 className="w-5 h-5 text-neutral-800 shrink-0" />
+                <Building2 className="w-5 h-5 text-neutral-800 shrink-0" aria-hidden="true" />
                 <div>
-                  <span className="text-[10px] font-mono text-neutral-500 uppercase tracking-wider block">
+                  <span className="text-[10px] font-mono text-neutral-600 uppercase tracking-wider block">
                     Internship
                   </span>
                   <span className="text-xs font-bold text-neutral-900">{profile.internship}</span>
@@ -74,17 +80,17 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ profile, faqItems = 
 
           {/* RIGHT COLUMN: Factual Biography & Credentials Matrix */}
           <motion.div
-            initial={{ opacity: 0, x: 24 }}
+            initial={{ opacity: 0, x: 20 }}
             whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.1 }}
+            viewport={{ once: true, amount: 0.1 }}
+            transition={{ duration: 0.55, delay: 0.1 }}
             className="lg:col-span-7 flex flex-col"
           >
-            <span className="text-xs font-mono uppercase tracking-widest text-neutral-500 mb-2">
+            <span className="text-xs font-mono uppercase tracking-widest text-neutral-600 mb-2">
               BIOGRAPHY &amp; PROFILE SUMMARY
             </span>
 
-            <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight text-neutral-950 mb-4">
+            <h1 className="text-[clamp(1.85rem,4vw,3rem)] font-extrabold tracking-tight text-neutral-950 mb-4">
               {profile.name}
             </h1>
 

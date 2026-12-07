@@ -13,18 +13,18 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
 }) => {
   return (
     <section className="py-24 bg-white">
-      <div className="max-w-7xl mx-auto px-6 md:px-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12">
         {/* Section Header */}
         <div className="mb-14 pb-6 editorial-border-bottom flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <span className="text-xs font-mono uppercase tracking-widest text-neutral-500 block mb-2">
+            <span className="text-xs font-mono uppercase tracking-widest text-neutral-600 block mb-2">
               04 / TIMELINE
             </span>
-            <h2 className="text-3xl md:text-5xl font-extrabold tracking-tight text-neutral-950">
+            <h2 className="text-[clamp(1.85rem,4vw,3rem)] font-extrabold tracking-tight text-neutral-950">
               Experience &amp; Journey
             </h2>
           </div>
-          <p className="text-sm font-mono text-neutral-500 max-w-xs">
+          <p className="text-sm font-mono text-neutral-600 max-w-xs">
             Practical development roles, academic progress, &amp; hackathon milestones
           </p>
         </div>
@@ -36,8 +36,8 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
               key={item.id}
               initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4, delay: idx * 0.1 }}
+              viewport={{ once: true, amount: 0.1 }}
+              transition={{ duration: 0.4, delay: idx * 0.06 }}
               className="py-8 grid grid-cols-1 md:grid-cols-12 gap-6 items-start"
             >
               {/* Year Column */}
@@ -46,7 +46,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
                   {item.year}
                 </span>
                 {item.location && (
-                  <span className="block text-xs font-mono text-neutral-400 mt-2">
+                  <span className="block text-xs font-mono text-neutral-600 mt-2">
                     {item.location}
                   </span>
                 )}

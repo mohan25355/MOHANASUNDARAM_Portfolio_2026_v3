@@ -108,41 +108,43 @@ export default async function HomePage() {
       {/* Floating Right-Edge Chapter Scroll Tracker */}
       <ScrollChapterTracker chapters={storyChapters} />
 
-      {/* CHAPTER 01: OPENING HERO */}
-      <HeroStorySection profile={profile} socialLinks={socialLinks} />
+      <main id="main-content">
+        {/* CHAPTER 01: OPENING HERO */}
+        <HeroStorySection profile={profile} socialLinks={socialLinks} />
 
-      {/* CHAPTER 02: WHERE IT STARTED */}
-      <OriginSection profile={profile} />
+        {/* CHAPTER 02: WHERE IT STARTED */}
+        <OriginSection profile={profile} />
 
-      {/* CHAPTER 03: LEARNING TO BUILD */}
-      <KnowledgeConstellation categories={skills} />
+        {/* CHAPTER 03: LEARNING TO BUILD */}
+        <KnowledgeConstellation categories={skills} />
 
-      {/* CHAPTER 04: PROJECTS BECOME THE STORY */}
-      <StickyProjectShowcase projects={projects} sectionConfig={homepageSections['projects']} />
+        {/* CHAPTER 04: PROJECTS BECOME THE STORY */}
+        <StickyProjectShowcase projects={projects} sectionConfig={homepageSections['projects']} />
 
-      {/* SPECIAL FEATURE: ECOVISION INNOVATION MOMENT */}
-      <EcoVisionMoment project={ecoVisionProject} />
+        {/* SPECIAL FEATURE: ECOVISION INNOVATION MOMENT */}
+        <EcoVisionMoment project={ecoVisionProject} />
 
-      {/* CHAPTER 05: TESTING MYSELF (DARK COMPETITION CHAPTER) */}
-      <CompetitionDarkChapter achievements={achievements} sectionConfig={homepageSections['competitions']} />
+        {/* CHAPTER 05: TESTING MYSELF (DARK COMPETITION CHAPTER) */}
+        <CompetitionDarkChapter achievements={achievements} sectionConfig={homepageSections['competitions']} />
 
-      {/* CHAPTER 06: MILESTONES & JOURNEY TIMELINE */}
-      <MilestoneJourneyTimeline experience={experience} />
+        {/* CHAPTER 06: MILESTONES & JOURNEY TIMELINE */}
+        <MilestoneJourneyTimeline experience={experience} />
 
-      {/* INTELLECTUAL PROPERTY PORTFOLIO */}
-      <PatentMoment ipRecords={ipRecords} />
+        {/* INTELLECTUAL PROPERTY PORTFOLIO */}
+        <PatentMoment ipRecords={ipRecords} />
 
-      {/* CHAPTER 07: WHO I AM TODAY */}
-      <TodaySection profile={profile} />
+        {/* CHAPTER 07: WHO I AM TODAY */}
+        <TodaySection profile={profile} />
 
-      {/* TESTIMONIALS VALIDATION (only verified non-placeholder) */}
-      <TestimonialsSection testimonials={testimonials.filter((t) => t.published !== false && !t.isPlaceholder)} />
+        {/* TESTIMONIALS VALIDATION (only verified non-placeholder) */}
+        <TestimonialsSection testimonials={testimonials.filter((t) => t.published !== false && !t.isPlaceholder)} />
 
-      {/* CHAPTER 08: WHAT'S NEXT & FUTURE ENDING */}
-      <FutureEndingSection socialLinks={socialLinks} email={profile.email} resumeUrl={profile.resumeUrl} />
+        {/* CHAPTER 08: WHAT'S NEXT & FUTURE ENDING */}
+        <FutureEndingSection profile={profile} socialLinks={socialLinks} email={profile.email} resumeUrl={profile.resumeUrl} />
+      </main>
 
       {/* FOOTER */}
-      <Footer socialLinks={socialLinks} resumeUrl={profile.resumeUrl} />
+      <Footer profile={profile} socialLinks={socialLinks} resumeUrl={profile.resumeUrl} />
     </div>
   );
 }

@@ -27,6 +27,11 @@ export async function generateMetadata({ params }: IpDetailPageProps): Promise<M
   const siteUrl = getSiteUrl();
   const canonicalUrl = `${siteUrl}/intellectual-property/${record.slug}`;
   const docRef = record.applicationNumber || record.designNumber || '';
+  const absImg = record.coverImageUrl
+    ? record.coverImageUrl.startsWith('http')
+      ? record.coverImageUrl
+      : `${siteUrl}${record.coverImageUrl.startsWith('/') ? '' : '/'}${record.coverImageUrl}`
+    : `${siteUrl}/images/profile-photo.jpg`;
 
   return {
     title: `${record.title} (${record.type}${docRef ? ` ${docRef}` : ''})`,
@@ -37,11 +42,13 @@ export async function generateMetadata({ params }: IpDetailPageProps): Promise<M
       description: record.description,
       url: canonicalUrl,
       type: 'article',
+      images: [{ url: absImg, alt: record.coverImageAlt || record.title }],
     },
     twitter: {
       card: 'summary_large_image',
       title: `${record.title} — ${record.type}`,
       description: record.description,
+      images: [absImg],
     },
   };
 }
@@ -105,7 +112,7 @@ export default async function IntellectualPropertyDetailPage({ params }: IpDetai
 
       <Navbar resumeUrl={profile.resumeUrl} />
 
-      <main className="pt-32 pb-24 max-w-4xl mx-auto px-6 md:px-12">
+      <main id="main-content" className="pt-28 sm:pt-32 pb-24 max-w-4xl mx-auto px-4 sm:px-6 md:px-12">
         <Link
           href="/achievements#intellectual-property"
           className="inline-flex items-center gap-2 text-xs font-mono font-semibold uppercase text-neutral-600 hover:text-black mb-8 transition-colors"
@@ -150,7 +157,7 @@ export default async function IntellectualPropertyDetailPage({ params }: IpDetai
         </div>
 
         {record.coverImageUrl && (
-          <div className="mb-12 rounded-xl overflow-hidden shadow-xs relative aspect-[16/9] bg-neutral-900 border border-black/15">
+          <div className="mb-12 rounded-xl overflow-hidden shadow-sm relative aspect-[16/9] bg-neutral-900 border border-black/15">
             <SafeMediaImage
               src={record.coverImageUrl}
               alt={record.coverImageAlt || record.title}
@@ -280,7 +287,7 @@ export default async function IntellectualPropertyDetailPage({ params }: IpDetai
         )}
       </main>
 
-      <Footer socialLinks={socialLinks} resumeUrl={profile.resumeUrl} />
+      <Footer profile={profile} socialLinks={socialLinks} resumeUrl={profile.resumeUrl} />
     </div>
   );
 }

@@ -687,6 +687,7 @@ export default function AdminDashboardPage() {
       setProfileSaveMsg(
         `✓ Uploaded ${mediaType === 'resume' ? 'Resume PDF' : 'Profile Photo'} to GridFS!`
       );
+      router.refresh();
     } catch (err: any) {
       setProfileSaveMsg(`Failed to upload media: ${err.message}`);
     } finally {
@@ -758,6 +759,7 @@ export default function AdminDashboardPage() {
 
       setProfile(data.profile);
       setProfileSaveMsg('Profile, Credentials & Contact Information Saved to MongoDB Atlas!');
+      router.refresh();
     } catch (err: any) {
       setProfileSaveMsg(`Failed to save profile: ${err.message || err}`);
     } finally {
@@ -850,7 +852,7 @@ export default function AdminDashboardPage() {
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 p-4 sm:p-6 md:p-10 overflow-y-auto">
+      <main className="flex-1 p-4 sm:p-6 md:p-10 overflow-y-auto min-w-0">
         {/* Mobile Navigation Strip */}
         <div className="md:hidden mb-6 space-y-3 pb-4 border-b border-black/10">
           <div className="flex items-center justify-between gap-2">
@@ -899,7 +901,7 @@ export default function AdminDashboardPage() {
           <div className="flex items-center gap-3">
             <Link
               href="/admin/system"
-              className="px-4 py-2 border border-black/20 text-neutral-900 bg-white rounded-md text-xs font-mono font-semibold uppercase hover:bg-neutral-50 flex items-center gap-1.5 shadow-2xs"
+              className="px-4 py-2 border border-black/20 text-neutral-900 bg-white rounded-md text-xs font-mono font-semibold uppercase hover:bg-neutral-50 flex items-center gap-1.5 shadow-sm"
             >
               <Database className="w-3.5 h-3.5 text-blue-600" />
               <span>SYSTEM STATUS</span>
@@ -908,7 +910,7 @@ export default function AdminDashboardPage() {
             <Link
               href="/"
               target="_blank"
-              className="px-4 py-2 bg-black text-white rounded-md text-xs font-mono font-semibold uppercase hover:bg-neutral-800 flex items-center gap-1.5 shadow-2xs"
+              className="px-4 py-2 bg-black text-white rounded-md text-xs font-mono font-semibold uppercase hover:bg-neutral-800 flex items-center gap-1.5 shadow-sm"
             >
               <Eye className="w-3.5 h-3.5" />
               <span>Live Site</span>
@@ -954,7 +956,7 @@ export default function AdminDashboardPage() {
             {activeTab === 'overview' && (
               <div className="space-y-8">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                  <div className="bg-white p-6 rounded-xl border border-black/10 shadow-2xs">
+                  <div className="bg-white p-6 rounded-xl border border-black/10 shadow-sm">
                     <span className="text-xs font-mono uppercase text-neutral-400 block mb-1">
                       Published Projects
                     </span>
@@ -963,7 +965,7 @@ export default function AdminDashboardPage() {
                     </span>
                   </div>
 
-                  <div className="bg-white p-6 rounded-xl border border-black/10 shadow-2xs">
+                  <div className="bg-white p-6 rounded-xl border border-black/10 shadow-sm">
                     <span className="text-xs font-mono uppercase text-neutral-400 block mb-1">
                       Achievements
                     </span>
@@ -972,7 +974,7 @@ export default function AdminDashboardPage() {
                     </span>
                   </div>
 
-                  <div className="bg-white p-6 rounded-xl border border-black/10 shadow-2xs">
+                  <div className="bg-white p-6 rounded-xl border border-black/10 shadow-sm">
                     <span className="text-xs font-mono uppercase text-neutral-400 block mb-1">
                       IP Records
                     </span>
@@ -981,7 +983,7 @@ export default function AdminDashboardPage() {
                     </span>
                   </div>
 
-                  <div className="bg-white p-6 rounded-xl border border-black/10 shadow-2xs">
+                  <div className="bg-white p-6 rounded-xl border border-black/10 shadow-sm">
                     <span className="text-xs font-mono uppercase text-neutral-400 block mb-1">
                       Academic CGPA
                     </span>
@@ -992,7 +994,7 @@ export default function AdminDashboardPage() {
                 </div>
 
                 {/* Projects Summary */}
-                <div className="bg-white rounded-xl border border-black/10 p-6 shadow-2xs">
+                <div className="bg-white rounded-xl border border-black/10 p-6 shadow-sm">
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="text-base font-bold text-neutral-950">Active Projects Summary</h3>
                     <button
@@ -1007,10 +1009,10 @@ export default function AdminDashboardPage() {
                   ) : (
                     <div className="divide-y divide-black/5">
                       {projects.map((p) => (
-                        <div key={p.id} className="py-3 flex items-center justify-between text-xs font-mono">
-                          <div>
+                        <div key={p.id} className="py-3 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                          <div className="min-w-0">
                             <span className="font-bold text-neutral-900">{p.title}</span>
-                            <span className="text-neutral-400 ml-3">({p.category})</span>
+                            <span className="text-neutral-500 ml-2">({p.category})</span>
                           </div>
                           <div className="flex items-center gap-3">
                             <span className="px-2 py-0.5 bg-neutral-100 border border-black/10 rounded text-[10px]">
@@ -1036,7 +1038,7 @@ export default function AdminDashboardPage() {
 
             {/* PROJECTS TAB */}
             {activeTab === 'projects' && (
-              <div className="bg-white rounded-xl border border-black/10 p-6 shadow-2xs space-y-6">
+              <div className="bg-white rounded-xl border border-black/10 p-6 shadow-sm space-y-6">
                 <div className="flex items-center justify-between border-b border-black/10 pb-4">
                   <h3 className="text-lg font-bold text-neutral-950">Projects Collection ({projects.length})</h3>
                   <button
@@ -1136,7 +1138,7 @@ export default function AdminDashboardPage() {
 
             {/* ACHIEVEMENTS TAB */}
             {activeTab === 'achievements' && (
-              <div className="bg-white rounded-xl border border-black/10 p-6 shadow-2xs">
+              <div className="bg-white rounded-xl border border-black/10 p-6 shadow-sm">
                 <div className="flex items-center justify-between mb-6 border-b border-black/10 pb-4">
                   <h3 className="text-lg font-bold text-neutral-950">
                     Achievements &amp; Recognitions ({achievements.length})
@@ -1195,7 +1197,7 @@ export default function AdminDashboardPage() {
 
             {/* INTELLECTUAL PROPERTY TAB */}
             {activeTab === 'ip' && (
-              <div className="bg-white rounded-xl border border-black/10 p-6 shadow-2xs space-y-6">
+              <div className="bg-white rounded-xl border border-black/10 p-6 shadow-sm space-y-6">
                 <div className="flex items-center justify-between border-b border-black/10 pb-4">
                   <div>
                     <h3 className="text-lg font-bold text-neutral-950">
@@ -1563,7 +1565,7 @@ export default function AdminDashboardPage() {
 
             {/* JOURNEY TIMELINE TAB */}
             {activeTab === 'journey' && (
-              <div className="bg-white rounded-xl border border-black/10 p-6 shadow-2xs space-y-6">
+              <div className="bg-white rounded-xl border border-black/10 p-6 shadow-sm space-y-6">
                 <div className="flex items-center justify-between border-b border-black/10 pb-4">
                   <h3 className="text-lg font-bold text-neutral-950">Journey Timeline Nodes ({experiences.length})</h3>
                   <button
@@ -1729,7 +1731,7 @@ export default function AdminDashboardPage() {
 
             {/* SKILLS MATRIX TAB */}
             {activeTab === 'skills' && (
-              <div className="bg-white rounded-xl border border-black/10 p-6 shadow-2xs space-y-6">
+              <div className="bg-white rounded-xl border border-black/10 p-6 shadow-sm space-y-6">
                 <div className="flex items-center justify-between border-b border-black/10 pb-4">
                   <div>
                     <h3 className="text-lg font-bold text-neutral-950">Skills Matrix ({skills.length})</h3>
@@ -1866,7 +1868,7 @@ export default function AdminDashboardPage() {
 
             {/* TESTIMONIALS TAB */}
             {activeTab === 'testimonials' && (
-              <div className="bg-white rounded-xl border border-black/10 p-6 shadow-2xs space-y-6">
+              <div className="bg-white rounded-xl border border-black/10 p-6 shadow-sm space-y-6">
                 <div className="flex items-center justify-between border-b border-black/10 pb-4">
                   <div>
                     <h3 className="text-lg font-bold text-neutral-950">Testimonials ({testimonials.length})</h3>
@@ -2011,7 +2013,7 @@ export default function AdminDashboardPage() {
 
             {/* PROFILE TAB */}
             {activeTab === 'profile' && (
-              <form onSubmit={handleSaveProfile} className="bg-white rounded-xl border border-black/10 p-6 sm:p-8 shadow-2xs space-y-8">
+              <form onSubmit={handleSaveProfile} className="bg-white rounded-xl border border-black/10 p-6 sm:p-8 shadow-sm space-y-8">
                 <div>
                   <h3 className="text-lg font-bold text-neutral-950 border-b border-black/10 pb-4 uppercase tracking-tight">
                     Edit Profile &amp; Credentials CMS

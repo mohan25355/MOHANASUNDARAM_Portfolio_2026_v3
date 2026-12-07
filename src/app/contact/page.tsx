@@ -21,11 +21,20 @@ export const metadata: Metadata = {
       'Direct email contact form, WhatsApp, LinkedIn, and GitHub for Mohanasundaram B.',
     url: `${siteUrl}/contact`,
     type: 'website',
+    images: [
+      {
+        url: `${siteUrl}/images/profile-photo.jpg`,
+        width: 800,
+        height: 800,
+        alt: 'Contact Mohanasundaram B — Software Engineer & AI Developer',
+      },
+    ],
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: 'Contact Mohanasundaram B',
     description: 'Reach Mohanasundaram B for software engineering and AI projects.',
+    images: [`${siteUrl}/images/profile-photo.jpg`],
   },
 };
 

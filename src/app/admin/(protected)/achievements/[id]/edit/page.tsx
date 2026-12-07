@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   Save,
@@ -22,6 +23,7 @@ interface EditAchievementPageProps {
 }
 
 export default function EditAchievementPage({ params }: EditAchievementPageProps) {
+  const router = useRouter();
   const [achievement, setAchievement] = useState<Achievement | null>(null);
   const [allProjects, setAllProjects] = useState<Project[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -45,6 +47,10 @@ export default function EditAchievementPage({ params }: EditAchievementPageProps
           fetch('/api/admin/projects', { cache: 'no-store' }),
         ]);
 
+        if (achRes.status === 401 || projRes.status === 401) {
+          router.replace('/admin/login');
+          return;
+        }
         if (!achRes.ok) {
           throw new Error(`Failed to load achievements (HTTP ${achRes.status})`);
         }
@@ -64,7 +70,7 @@ export default function EditAchievementPage({ params }: EditAchievementPageProps
       }
     }
     loadData();
-  }, [params.id]);
+  }, [params.id, router]);
 
   if (isLoading) {
     return (
@@ -125,6 +131,10 @@ export default function EditAchievementPage({ params }: EditAchievementPageProps
         body: JSON.stringify({ achievement }),
       });
 
+      if (res.status === 401) {
+        router.replace('/admin/login');
+        return;
+      }
       const resData = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(resData.error || 'Failed to save achievement');
@@ -137,6 +147,7 @@ export default function EditAchievementPage({ params }: EditAchievementPageProps
       setIsSaving(false);
       setSaveStatus('saved');
       setStatusMsg(`✓ Saved at ${new Date().toLocaleTimeString()}`);
+      router.refresh();
     } catch (err: any) {
       setIsSaving(false);
       setSaveStatus('error');

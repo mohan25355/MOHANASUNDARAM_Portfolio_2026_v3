@@ -20,12 +20,17 @@ export const Footer: React.FC<FooterProps> = ({
   const [profile, setProfile] = useState<Profile | null>(initialProfile || null);
 
   useEffect(() => {
+    if (initialProfile) return;
+    let active = true;
     async function loadProfile() {
       const p = await dataService.getProfile();
-      setProfile(p);
+      if (active) setProfile(p);
     }
     loadProfile();
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [initialProfile]);
 
   const contact = profile?.contact || INITIAL_PROFILE.contact;
 
@@ -44,7 +49,7 @@ export const Footer: React.FC<FooterProps> = ({
               </span>
             </Link>
 
-            <p className="text-xs font-mono text-neutral-500 uppercase tracking-wider mb-4">
+            <p className="text-xs font-mono text-neutral-600 uppercase tracking-wider mb-4">
               Software Engineer • AI &amp; Full-Stack Developer
             </p>
 
@@ -56,32 +61,32 @@ export const Footer: React.FC<FooterProps> = ({
           {/* Quick Sitemap Links */}
           <div className="md:col-span-4 grid grid-cols-2 gap-8">
             <div>
-              <h4 className="text-xs font-mono font-bold uppercase tracking-widest text-neutral-400 mb-4">
+              <h2 className="text-xs font-mono font-bold uppercase tracking-widest text-neutral-600 mb-4">
                 Sitemap
-              </h4>
+              </h2>
               <ul className="space-y-2.5 text-sm font-medium text-neutral-700">
                 <li>
-                  <Link href="/" className="hover:text-black transition-colors">
+                  <Link href="/" className="hover:text-black transition-colors py-0.5 inline-block">
                     Home
                   </Link>
                 </li>
                 <li>
-                  <Link href="/projects" className="hover:text-black transition-colors">
+                  <Link href="/projects" className="hover:text-black transition-colors py-0.5 inline-block">
                     Projects
                   </Link>
                 </li>
                 <li>
-                  <Link href="/achievements" className="hover:text-black transition-colors">
+                  <Link href="/achievements" className="hover:text-black transition-colors py-0.5 inline-block">
                     Certificates &amp; Awards
                   </Link>
                 </li>
                 <li>
-                  <Link href="/about" className="hover:text-black transition-colors">
+                  <Link href="/about" className="hover:text-black transition-colors py-0.5 inline-block">
                     About Me
                   </Link>
                 </li>
                 <li>
-                  <Link href="/contact" className="hover:text-black transition-colors">
+                  <Link href="/contact" className="hover:text-black transition-colors py-0.5 inline-block">
                     Contact
                   </Link>
                 </li>
@@ -89,12 +94,12 @@ export const Footer: React.FC<FooterProps> = ({
             </div>
 
             <div>
-              <h4 className="text-xs font-mono font-bold uppercase tracking-widest text-neutral-400 mb-4">
+              <h2 className="text-xs font-mono font-bold uppercase tracking-widest text-neutral-600 mb-4">
                 Resources
-              </h4>
+              </h2>
               <ul className="space-y-2.5 text-sm font-medium text-neutral-700">
                 <li>
-                  <a href={resumeUrl} download target="_blank" rel="noopener noreferrer" className="hover:text-black transition-colors">
+                  <a href={resumeUrl} download target="_blank" rel="noopener noreferrer" className="hover:text-black transition-colors py-0.5 inline-block">
                     Resume ↓
                   </a>
                 </li>
@@ -104,9 +109,9 @@ export const Footer: React.FC<FooterProps> = ({
 
           {/* Subtle Social Navigation */}
           <div className="md:col-span-3 flex flex-col items-start md:items-end">
-            <h4 className="text-xs font-mono font-bold uppercase tracking-widest text-neutral-400 mb-4">
+            <h2 className="text-xs font-mono font-bold uppercase tracking-widest text-neutral-600 mb-4">
               Social Connect
-            </h4>
+            </h2>
             <div className="flex flex-col items-start md:items-end space-y-2.5 text-sm font-mono font-medium">
               <a
                 href={contact.socials.linkedin}
@@ -154,12 +159,12 @@ export const Footer: React.FC<FooterProps> = ({
         </div>
 
         {/* Bottom Sub-footer */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-500 font-mono">
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-600 font-mono">
           <p>© {new Date().getFullYear()} Mohanasundaram B. Built with curiosity, engineering and continuous learning.</p>
 
           <Link
             href="/admin/login"
-            className="inline-flex items-center gap-1.5 text-neutral-400 hover:text-neutral-900 transition-colors py-1 px-2.5 rounded border border-transparent hover:border-black/10"
+            className="inline-flex items-center gap-1.5 text-neutral-600 hover:text-neutral-950 transition-colors py-1.5 px-2.5 rounded border border-transparent hover:border-black/15"
           >
             <Lock className="w-3 h-3" />
             <span>Admin Login</span>

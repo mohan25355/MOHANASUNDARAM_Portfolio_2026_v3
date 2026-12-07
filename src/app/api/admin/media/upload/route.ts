@@ -145,7 +145,10 @@ export async function POST(request: Request) {
         await col.insertOne({ _id: 'profile' as any, ...INITIAL_PROFILE, createdAt: now, updatedAt: now });
         doc = await col.findOne({ _id: 'profile' as any });
       }
-      oldFileId = (doc?.portraitFileId as string) || '';
+      oldFileId =
+        mediaType === 'resume'
+          ? ((doc?.resumeFileId as string) || '')
+          : ((doc?.portraitFileId as string) || '');
     }
 
     const safeFilename = (file.name || 'upload').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120);
@@ -199,6 +202,7 @@ export async function POST(request: Request) {
           }
         );
       }
+      revalidatePath('/', 'layout');
       revalidatePath('/');
       revalidatePath('/projects');
       if (slug) revalidatePath(`/projects/${slug}`);
@@ -222,6 +226,7 @@ export async function POST(request: Request) {
           }
         );
       }
+      revalidatePath('/', 'layout');
       revalidatePath('/');
       revalidatePath('/achievements');
       if (slug) revalidatePath(`/achievements/${slug}`);
@@ -245,6 +250,7 @@ export async function POST(request: Request) {
           { $set: { documentFileId: newFileId, documentUrl: mediaUrl, updatedAt: now } }
         );
       }
+      revalidatePath('/', 'layout');
       revalidatePath('/');
       revalidatePath('/achievements');
       if (slug) revalidatePath(`/intellectual-property/${slug}`);
@@ -261,8 +267,10 @@ export async function POST(request: Request) {
           { $set: { portraitFileId: newFileId, portraitUrl: mediaUrl, lifestyleImageUrl: mediaUrl, updatedAt: now } }
         );
       }
+      revalidatePath('/', 'layout');
       revalidatePath('/');
       revalidatePath('/about');
+      revalidatePath('/contact');
     }
 
     if (oldFileId && ObjectId.isValid(oldFileId)) {
