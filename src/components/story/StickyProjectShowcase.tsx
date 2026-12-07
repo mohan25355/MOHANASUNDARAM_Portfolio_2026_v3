@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { motion } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
 import { Project, HomepageSectionConfig } from '@/types';
 import { ImagePlaceholder } from '@/components/ui/ImagePlaceholder';
@@ -104,12 +103,7 @@ export const StickyProjectShowcase: React.FC<StickyProjectShowcaseProps> = ({
                   </button>
 
                   {isActive && (
-                    <motion.div
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      transition={{ duration: 0.2 }}
-                      className="space-y-4 pt-2"
-                    >
+                    <div className="space-y-4 pt-2 transition-opacity duration-200">
                       <p className="text-xs text-neutral-600 leading-relaxed">
                         {descText}
                       </p>
@@ -126,7 +120,7 @@ export const StickyProjectShowcase: React.FC<StickyProjectShowcaseProps> = ({
                           <ArrowUpRight className="w-3.5 h-3.5" />
                         </Link>
                       </div>
-                    </motion.div>
+                    </div>
                   )}
                 </div>
               );
@@ -135,12 +129,9 @@ export const StickyProjectShowcase: React.FC<StickyProjectShowcaseProps> = ({
 
           {/* Right Side Sticky Large Visual Preview */}
           <div className="col-span-7 sticky top-28">
-            <motion.div
+            <div
               key={currentActive.id}
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.4 }}
-              className="bg-white rounded-2xl overflow-hidden border border-black/15 shadow-xl p-4 flex flex-col"
+              className="bg-white rounded-2xl overflow-hidden border border-black/15 shadow-xl p-4 flex flex-col transition-opacity duration-300"
             >
               <div className="relative w-full aspect-[16/10] overflow-hidden rounded-xl bg-neutral-900 mb-6 group">
                 {activeImageUrl && !brokenImages[currentActive.id] ? (
@@ -174,10 +165,10 @@ export const StickyProjectShowcase: React.FC<StickyProjectShowcaseProps> = ({
 
               <div className="px-4 pb-4">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-mono font-bold text-neutral-400 uppercase">
+                  <span className="text-xs font-mono font-bold text-neutral-600 uppercase">
                     TECHNOLOGY STACK
                   </span>
-                  <span className="text-xs font-mono text-neutral-500">
+                  <span className="text-xs font-mono text-neutral-600">
                     Role: {currentActive.role}
                   </span>
                 </div>
@@ -198,7 +189,7 @@ export const StickyProjectShowcase: React.FC<StickyProjectShowcaseProps> = ({
                   <ArrowUpRight className="w-4 h-4" />
                 </Link>
               </div>
-            </motion.div>
+            </div>
           </div>
         </div>
 

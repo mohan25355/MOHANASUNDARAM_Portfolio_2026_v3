@@ -3,10 +3,10 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { motion } from 'framer-motion';
 import { GraduationCap, Building2, HelpCircle } from 'lucide-react';
 import { Profile } from '@/types';
 import type { AboutFaqItem } from '@/lib/seo/aboutFaq';
+import { MotionReveal } from '@/components/ui/MotionReveal';
 
 interface AboutSectionProps {
   profile: Profile;
@@ -17,17 +17,11 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ profile, faqItems = 
   const [imgError, setImgError] = useState(false);
 
   return (
-    <section className="py-12 sm:py-20 bg-white">
+    <section className="py-12 sm:py-20 bg-white overflow-x-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
           {/* LEFT COLUMN: Portrait & Credentials */}
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, amount: 0.1 }}
-            transition={{ duration: 0.55 }}
-            className="lg:col-span-5 flex flex-col gap-6"
-          >
+          <MotionReveal className="lg:col-span-5 flex flex-col gap-6 min-w-0">
             <div className="relative w-full max-w-md mx-auto lg:max-w-none aspect-[4/5] rounded-xl overflow-hidden bg-neutral-100 editorial-border shadow-sm group">
               {profile.lifestyleImageUrl && !imgError ? (
                 <Image
@@ -76,16 +70,10 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ profile, faqItems = 
                 </div>
               </div>
             </div>
-          </motion.div>
+          </MotionReveal>
 
           {/* RIGHT COLUMN: Factual Biography & Credentials Matrix */}
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, amount: 0.1 }}
-            transition={{ duration: 0.55, delay: 0.1 }}
-            className="lg:col-span-7 flex flex-col"
-          >
+          <MotionReveal delayMs={80} className="lg:col-span-7 flex flex-col min-w-0">
             <span className="text-xs font-mono uppercase tracking-widest text-neutral-600 mb-2">
               BIOGRAPHY &amp; PROFILE SUMMARY
             </span>
@@ -186,7 +174,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ profile, faqItems = 
                 </a>
               </div>
             </div>
-          </motion.div>
+          </MotionReveal>
         </div>
 
         {/* AEO DEDICATED FACTUAL Q&A SECTION */}
@@ -204,9 +192,9 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ profile, faqItems = 
 
             <dl className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {faqItems.map((item) => (
-                <div key={item.question} className="p-6 bg-[#F7F7F5] rounded-xl border border-black/10">
+                <div key={item.question} className="p-6 bg-[#F7F7F5] rounded-xl border border-black/10 min-w-0">
                   <dt className="text-base font-bold text-neutral-950 mb-2">{item.question}</dt>
-                  <dd className="text-sm text-neutral-700 leading-relaxed">{item.answer}</dd>
+                  <dd className="text-sm text-neutral-700 leading-relaxed break-words [overflow-wrap:anywhere]">{item.answer}</dd>
                 </div>
               ))}
             </dl>

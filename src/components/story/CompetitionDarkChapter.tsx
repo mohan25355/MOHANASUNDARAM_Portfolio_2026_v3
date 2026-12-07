@@ -3,11 +3,11 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { motion } from 'framer-motion';
-import { Trophy, ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { Achievement, HomepageSectionConfig } from '@/types';
 import { resolveContentUrl } from '@/lib/utils/urlResolver';
 import { resolveAchievementImage } from '@/lib/utils/mediaResolver';
+import { MotionReveal } from '@/components/ui/MotionReveal';
 
 interface CompetitionDarkChapterProps {
   achievements: Achievement[];
@@ -71,12 +71,9 @@ export const CompetitionDarkChapter: React.FC<CompetitionDarkChapterProps> = ({
             const targetUrl = resolveContentUrl(item);
 
             return (
-              <motion.div
+              <MotionReveal
                 key={item.id}
-                initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.1 }}
-                transition={{ duration: 0.45, delay: idx * 0.08 }}
+                delayMs={idx * 70}
               >
                 <Link
                   href={targetUrl}
@@ -128,7 +125,7 @@ export const CompetitionDarkChapter: React.FC<CompetitionDarkChapterProps> = ({
                     <ArrowUpRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                   </div>
                 </Link>
-              </motion.div>
+              </MotionReveal>
             );
           })}
         </div>

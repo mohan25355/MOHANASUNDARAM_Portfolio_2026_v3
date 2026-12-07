@@ -1,23 +1,39 @@
 import React from 'react';
 import { Metadata } from 'next';
+import nextDynamic from 'next/dynamic';
 import { unstable_noStore as noStore } from 'next/cache';
 import { serverDataService } from '@/lib/services/serverDataService';
 import { Navbar } from '@/components/navigation/Navbar';
 import { ScrollChapterTracker } from '@/components/story/ScrollChapterTracker';
 import { HeroStorySection } from '@/components/hero/HeroStorySection';
-import { OriginSection } from '@/components/story/OriginSection';
-import { KnowledgeConstellation } from '@/components/story/KnowledgeConstellation';
-import { StickyProjectShowcase } from '@/components/story/StickyProjectShowcase';
 import { EcoVisionMoment } from '@/components/story/EcoVisionMoment';
-import { CompetitionDarkChapter } from '@/components/story/CompetitionDarkChapter';
-import { MilestoneJourneyTimeline } from '@/components/story/MilestoneJourneyTimeline';
 import { PatentMoment } from '@/components/story/PatentMoment';
-import { TodaySection } from '@/components/story/TodaySection';
-import { TestimonialsSection } from '@/components/testimonials/TestimonialsSection';
 import { FutureEndingSection } from '@/components/story/FutureEndingSection';
 import { Footer } from '@/components/navigation/Footer';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { getSiteUrl } from '@/lib/seo/siteUrl';
+
+const OriginSection = nextDynamic(() =>
+  import('@/components/story/OriginSection').then((m) => m.OriginSection)
+);
+const KnowledgeConstellation = nextDynamic(() =>
+  import('@/components/story/KnowledgeConstellation').then((m) => m.KnowledgeConstellation)
+);
+const StickyProjectShowcase = nextDynamic(() =>
+  import('@/components/story/StickyProjectShowcase').then((m) => m.StickyProjectShowcase)
+);
+const CompetitionDarkChapter = nextDynamic(() =>
+  import('@/components/story/CompetitionDarkChapter').then((m) => m.CompetitionDarkChapter)
+);
+const MilestoneJourneyTimeline = nextDynamic(() =>
+  import('@/components/story/MilestoneJourneyTimeline').then((m) => m.MilestoneJourneyTimeline)
+);
+const TodaySection = nextDynamic(() =>
+  import('@/components/story/TodaySection').then((m) => m.TodaySection)
+);
+const TestimonialsSection = nextDynamic(() =>
+  import('@/components/testimonials/TestimonialsSection').then((m) => m.TestimonialsSection)
+);
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;

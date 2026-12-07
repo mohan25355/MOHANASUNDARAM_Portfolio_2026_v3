@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
-import { motion } from 'framer-motion';
 import { ExperienceItem } from '@/types';
+import { MotionReveal } from '@/components/ui/MotionReveal';
 
 interface ExperienceSectionProps {
   experience: ExperienceItem[];
@@ -12,7 +12,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
   experience,
 }) => {
   return (
-    <section className="py-24 bg-white">
+    <section className="py-24 bg-white overflow-x-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12">
         {/* Section Header */}
         <div className="mb-14 pb-6 editorial-border-bottom flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -32,12 +32,9 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
         {/* Editorial Timeline (No rounded cards, clean horizontal grid) */}
         <div className="divide-y divide-black/10 border-b border-black/10">
           {experience.map((item, idx) => (
-            <motion.div
+            <MotionReveal
               key={item.id}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.1 }}
-              transition={{ duration: 0.4, delay: idx * 0.06 }}
+              delayMs={idx * 50}
               className="py-8 grid grid-cols-1 md:grid-cols-12 gap-6 items-start"
             >
               {/* Year Column */}
@@ -81,7 +78,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
                   </div>
                 )}
               </div>
-            </motion.div>
+            </MotionReveal>
           ))}
         </div>
       </div>

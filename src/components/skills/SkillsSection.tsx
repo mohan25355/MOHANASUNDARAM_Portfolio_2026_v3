@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
-import { motion } from 'framer-motion';
 import { SkillCategory } from '@/types';
+import { MotionReveal } from '@/components/ui/MotionReveal';
 
 interface SkillsSectionProps {
   categories: SkillCategory[];
@@ -10,7 +10,7 @@ interface SkillsSectionProps {
 
 export const SkillsSection: React.FC<SkillsSectionProps> = ({ categories }) => {
   return (
-    <section className="py-24 bg-[#F7F7F5] editorial-border-top">
+    <section className="py-24 bg-[#F7F7F5] editorial-border-top overflow-x-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12">
         {/* Section Header */}
         <div className="mb-14 pb-6 editorial-border-bottom flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -30,13 +30,10 @@ export const SkillsSection: React.FC<SkillsSectionProps> = ({ categories }) => {
         {/* Technical Index Matrix (Editorial horizontal separators) */}
         <div className="divide-y divide-black/10 border-b border-black/10">
           {categories.map((cat, idx) => (
-            <motion.div
+            <MotionReveal
               key={cat.id}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.1 }}
-              transition={{ duration: 0.4, delay: idx * 0.06 }}
-              className="py-8 grid grid-cols-1 md:grid-cols-12 gap-6 items-start group hover:bg-white/60 transition-colors duration-200 px-3 sm:px-4 -mx-3 sm:-mx-4 rounded-lg"
+              delayMs={idx * 50}
+              className="py-8 grid grid-cols-1 md:grid-cols-12 gap-6 items-start group hover:bg-white/60 transition-colors duration-200 px-2 sm:px-4 rounded-lg"
             >
               {/* Category Number & Name */}
               <div className="md:col-span-4 flex items-baseline gap-4">
@@ -76,7 +73,7 @@ export const SkillsSection: React.FC<SkillsSectionProps> = ({ categories }) => {
                   </div>
                 )}
               </div>
-            </motion.div>
+            </MotionReveal>
           ))}
         </div>
       </div>

@@ -1,9 +1,9 @@
 'use client';
 
 import React from 'react';
-import { motion } from 'framer-motion';
-import { CheckCircle2, Compass, Layers, Sparkles } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import { Profile } from '@/types';
+import { MotionReveal } from '@/components/ui/MotionReveal';
 
 interface TodaySectionProps {
   profile: Profile;
@@ -60,12 +60,9 @@ export const TodaySection: React.FC<TodaySectionProps> = ({ profile }) => {
             </span>
 
             {focusAreas.map((area, idx) => (
-              <motion.div
+              <MotionReveal
                 key={area.title}
-                initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.15 }}
-                transition={{ duration: 0.4, delay: idx * 0.08 }}
+                delayMs={idx * 70}
                 className="p-6 bg-[#F7F7F5] rounded-xl border border-black/10 flex items-start gap-4 hover:border-black transition-colors"
               >
                 <div className="w-8 h-8 rounded-full bg-black text-white flex items-center justify-center font-mono font-bold text-xs shrink-0 mt-0.5">
@@ -79,7 +76,7 @@ export const TodaySection: React.FC<TodaySectionProps> = ({ profile }) => {
                     {area.desc}
                   </p>
                 </div>
-              </motion.div>
+              </MotionReveal>
             ))}
           </div>
 

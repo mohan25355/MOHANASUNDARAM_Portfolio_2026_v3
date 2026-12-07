@@ -1,9 +1,8 @@
 'use client';
 
 import React from 'react';
-import { motion } from 'framer-motion';
 import { ExperienceItem } from '@/types';
-import { Award, Briefcase, GraduationCap, Trophy, ChevronRight } from 'lucide-react';
+import { MotionReveal } from '@/components/ui/MotionReveal';
 
 interface MilestoneJourneyTimelineProps {
   experience: ExperienceItem[];
@@ -52,12 +51,9 @@ export const MilestoneJourneyTimeline: React.FC<MilestoneJourneyTimelineProps> =
         {/* Vertical Journey Timeline with Continuous Scroll Node */}
         <div className="relative pl-6 md:pl-10 border-l-2 border-black/15 space-y-12 sm:space-y-16">
           {journeyTimeline.map((item, idx) => (
-            <motion.div
+            <MotionReveal
               key={item.id || `${item.year}-${item.title}-${idx}`}
-              initial={{ opacity: 0, x: -16 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true, amount: 0.1 }}
-              transition={{ duration: 0.45, delay: idx * 0.08 }}
+              delayMs={idx * 70}
               className="relative group"
             >
               {/* Timeline Node Ring */}
@@ -113,7 +109,7 @@ export const MilestoneJourneyTimeline: React.FC<MilestoneJourneyTimelineProps> =
                   </p>
                 </div>
               </div>
-            </motion.div>
+            </MotionReveal>
           ))}
         </div>
       </div>

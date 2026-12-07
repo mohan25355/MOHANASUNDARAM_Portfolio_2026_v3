@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
 import { SkillCategory } from '@/types';
 import { Cpu, Code2, Database, Eye, Wrench, Palette, Layers } from 'lucide-react';
 
@@ -117,15 +116,12 @@ export const KnowledgeConstellation: React.FC<KnowledgeConstellationProps> = ({
                 </span>
                 <div className="flex flex-wrap gap-2.5">
                   {workingList.map((skill) => (
-                    <motion.span
+                    <span
                       key={skill}
-                      initial={{ scale: 0.96, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      transition={{ duration: 0.2 }}
                       className="px-3.5 py-2 bg-[#F7F7F5] border border-black/15 rounded-lg text-xs sm:text-sm font-mono font-medium text-neutral-900 shadow-sm hover:border-black hover:bg-black hover:text-white transition-colors cursor-default"
                     >
                       {skill}
-                    </motion.span>
+                    </span>
                   ))}
                 </div>
               </div>
@@ -138,15 +134,12 @@ export const KnowledgeConstellation: React.FC<KnowledgeConstellationProps> = ({
                   </span>
                   <div className="flex flex-wrap gap-2.5">
                     {learningList.map((skill) => (
-                      <motion.span
+                      <span
                         key={skill}
-                        initial={{ scale: 0.96, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        transition={{ duration: 0.2 }}
                         className="px-3.5 py-2 bg-white border border-dashed border-black/30 rounded-lg text-xs sm:text-sm font-mono font-medium text-neutral-700 cursor-default"
                       >
                         {skill}
-                      </motion.span>
+                      </span>
                     ))}
                   </div>
                 </div>

@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Menu, X, ArrowDownRight, FileText } from 'lucide-react';
 
 interface NavbarProps {
@@ -16,7 +15,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
-  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -107,10 +105,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                 >
                   {link.name}
                   {isActive && (
-                    <motion.div
-                      layoutId={prefersReducedMotion ? undefined : 'nav-indicator'}
-                      className="absolute bottom-0 left-0 right-0 h-[2px] bg-black rounded-full"
-                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                    <span
+                      aria-hidden="true"
+                      className="absolute bottom-0 left-0 right-0 h-[2px] bg-black rounded-full transition-all duration-200"
                     />
                   )}
                 </Link>
@@ -148,54 +145,48 @@ export const Navbar: React.FC<NavbarProps> = ({
       </header>
 
       {/* Mobile Editorial Overlay Menu */}
-      <AnimatePresence>
-        {mobileMenuOpen && (
-          <motion.div
-            id="mobile-nav-drawer"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Mobile navigation"
-            initial={prefersReducedMotion ? false : { opacity: 0, y: -16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={prefersReducedMotion ? undefined : { opacity: 0, y: -16 }}
-            transition={{ duration: 0.2, ease: 'easeInOut' }}
-            className="fixed inset-0 z-40 bg-white/[0.98] backdrop-blur-md pt-24 px-6 sm:px-8 pb-10 flex flex-col justify-between md:hidden overflow-y-auto"
-          >
-            <nav aria-label="Mobile navigation links" className="flex flex-col gap-4">
-              <span className="text-xs font-mono uppercase tracking-widest text-neutral-600 border-b border-black/10 pb-2">
-                Navigation
-              </span>
-              {navLinks.map((link) => (
-                <Link
-                  key={link.name}
-                  href={link.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-between text-xl sm:text-2xl font-bold text-neutral-900 py-2.5 min-h-[44px] border-b border-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black rounded"
-                >
-                  <span>{link.name}</span>
-                  <ArrowDownRight className="w-5 h-5 text-neutral-500" />
-                </Link>
-              ))}
-            </nav>
-
-            <div className="flex flex-col gap-4 pt-6 border-t border-black/10">
-              <a
-                href={resumeUrl}
-                download
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full min-h-[44px] flex items-center justify-center gap-2 py-3.5 px-4 bg-black text-white rounded-lg font-mono text-sm font-medium uppercase tracking-wider"
+      {mobileMenuOpen && (
+        <div
+          id="mobile-nav-drawer"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile navigation"
+          className="fixed inset-0 z-40 bg-white/[0.98] backdrop-blur-md pt-24 px-6 sm:px-8 pb-10 flex flex-col justify-between md:hidden overflow-y-auto transition-opacity duration-200"
+        >
+          <nav aria-label="Mobile navigation links" className="flex flex-col gap-4">
+            <span className="text-xs font-mono uppercase tracking-widest text-neutral-600 border-b border-black/10 pb-2">
+              Navigation
+            </span>
+            {navLinks.map((link) => (
+              <Link
+                key={link.name}
+                href={link.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center justify-between text-xl sm:text-2xl font-bold text-neutral-900 py-2.5 min-h-[44px] border-b border-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black rounded"
               >
-                <FileText className="w-4 h-4" />
-                <span>Download Resume ↓</span>
-              </a>
-              <p className="text-center text-xs text-neutral-600 font-mono">
-                © {new Date().getFullYear()} MOHANASUNDARAM B
-              </p>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+                <span>{link.name}</span>
+                <ArrowDownRight className="w-5 h-5 text-neutral-500" />
+              </Link>
+            ))}
+          </nav>
+
+          <div className="flex flex-col gap-4 pt-6 border-t border-black/10">
+            <a
+              href={resumeUrl}
+              download
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full min-h-[44px] flex items-center justify-center gap-2 py-3.5 px-4 bg-black text-white rounded-lg font-mono text-sm font-medium uppercase tracking-wider"
+            >
+              <FileText className="w-4 h-4" />
+              <span>Download Resume ↓</span>
+            </a>
+            <p className="text-center text-xs text-neutral-600 font-mono">
+              © {new Date().getFullYear()} MOHANASUNDARAM B
+            </p>
+          </div>
+        </div>
+      )}
     </>
   );
 };

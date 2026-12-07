@@ -252,7 +252,7 @@ export const ContactClient: React.FC<ContactClientProps> = ({
                       <Mail className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <span className="text-[10px] font-mono text-neutral-500 uppercase tracking-wider block">
+                      <span className="text-[10px] font-mono text-neutral-600 uppercase tracking-wider block">
                         EMAIL
                       </span>
                       <span className="text-sm font-semibold text-neutral-950 block truncate [overflow-wrap:anywhere] group-hover:translate-x-0.5 transition-transform">
@@ -274,7 +274,7 @@ export const ContactClient: React.FC<ContactClientProps> = ({
                       <Phone className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <span className="text-[10px] font-mono text-neutral-500 uppercase tracking-wider block">
+                      <span className="text-[10px] font-mono text-neutral-600 uppercase tracking-wider block">
                         PHONE
                       </span>
                       <span className="text-sm font-semibold text-neutral-950 block group-hover:translate-x-0.5 transition-transform">
@@ -298,7 +298,7 @@ export const ContactClient: React.FC<ContactClientProps> = ({
                       <MessageCircle className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <span className="text-[10px] font-mono text-neutral-500 uppercase tracking-wider block">
+                      <span className="text-[10px] font-mono text-neutral-600 uppercase tracking-wider block">
                         WHATSAPP
                       </span>
                       <span className="text-sm font-semibold text-neutral-950 block group-hover:translate-x-0.5 transition-transform">

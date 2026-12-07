@@ -124,7 +124,7 @@ export default async function AchievementsPage() {
                   Intellectual Property
                 </h2>
               </div>
-              <p className="text-xs font-mono text-neutral-500 max-w-sm">
+              <p className="text-xs font-mono text-neutral-600 max-w-sm">
                 Clear distinction between a published patent application and a registered industrial design.
               </p>
             </div>
@@ -156,7 +156,7 @@ export default async function AchievementsPage() {
                             {isPatentApp ? <FileCheck className="w-3 h-3" /> : <Layers className="w-3 h-3" />}
                             <span>{ip.type}</span>
                           </span>
-                          <span className="text-xs font-mono text-neutral-500">
+                          <span className="text-xs font-mono text-neutral-600">
                             {ip.issuingAuthority || 'The Patent Office, India'}
                           </span>
                         </div>
@@ -260,7 +260,7 @@ export default async function AchievementsPage() {
         {/* HACKATHONS & RECOGNITION GRID */}
         <section className="pt-12 border-t border-black/10">
           <div className="mb-10">
-            <span className="text-xs font-mono uppercase tracking-widest text-neutral-500 block mb-2">
+            <span className="text-xs font-mono uppercase tracking-widest text-neutral-600 block mb-2">
               HACKATHONS, AWARDS &amp; CREDENTIALS
             </span>
             <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-neutral-950">
@@ -299,12 +299,12 @@ export default async function AchievementsPage() {
                     </div>
                   </div>
 
-                  <div className="p-6 flex flex-col justify-between flex-1">
-                    <div>
-                      <div className="flex items-center justify-between text-xs font-mono text-neutral-500 mb-2">
-                        <span>{item.organizer}</span>
-                        <span>{item.date}</span>
-                      </div>
+                    <div className="p-6 flex flex-col justify-between flex-1">
+                      <div>
+                        <div className="flex items-center justify-between text-xs font-mono text-neutral-600 mb-2">
+                          <span>{item.organizer}</span>
+                          <span>{item.date}</span>
+                        </div>
 
                       <h3 className="text-lg font-bold text-neutral-950 group-hover:text-black transition-colors mb-3 leading-snug flex items-start justify-between gap-2">
                         <span>{item.title}</span>

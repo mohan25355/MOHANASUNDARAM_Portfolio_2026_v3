@@ -1,9 +1,9 @@
 'use client';
 
 import React from 'react';
-import { motion } from 'framer-motion';
 import { GraduationCap } from 'lucide-react';
 import { Profile } from '@/types';
+import { MotionReveal } from '@/components/ui/MotionReveal';
 
 interface OriginSectionProps {
   profile: Profile;
@@ -37,18 +37,15 @@ export const OriginSection: React.FC<OriginSectionProps> = ({ profile }) => {
         {/* Visual Progression: CURIOUS → LEARN → BUILD → SHIP */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-20">
           {steps.map((step, idx) => (
-            <motion.div
+            <MotionReveal
               key={step.title}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.15 }}
-              transition={{ duration: 0.45, delay: idx * 0.08 }}
+              delayMs={idx * 70}
               className="bg-white p-6 rounded-xl border border-black/10 flex flex-col justify-between shadow-sm relative group hover:border-black transition-colors"
             >
               <div>
                 <div className="flex items-center justify-between text-xs font-mono font-bold text-neutral-600 mb-4">
                   <span>{step.number}</span>
-                  {idx < 3 && <span aria-hidden="true" className="text-neutral-400 hidden lg:inline">→</span>}
+                  {idx < 3 && <span aria-hidden="true" className="text-neutral-500 hidden lg:inline">→</span>}
                 </div>
                 <h3 className="text-xl font-bold text-neutral-950 group-hover:text-black mb-2 tracking-tight">
                   {step.title}
@@ -57,7 +54,7 @@ export const OriginSection: React.FC<OriginSectionProps> = ({ profile }) => {
                   {step.desc}
                 </p>
               </div>
-            </motion.div>
+            </MotionReveal>
           ))}
         </div>
 

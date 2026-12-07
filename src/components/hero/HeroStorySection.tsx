@@ -1,8 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
-import { motion, useMotionValue, useSpring, useTransform, useReducedMotion } from 'framer-motion';
 import { ArrowDown, FileText } from 'lucide-react';
 import { Profile, SocialLink } from '@/types';
 
@@ -14,35 +13,49 @@ interface HeroStorySectionProps {
 export const HeroStorySection: React.FC<HeroStorySectionProps> = ({
   profile,
 }) => {
-  const prefersReducedMotion = useReducedMotion();
   const [imgError, setImgError] = useState(false);
-
-  const mouseX = useMotionValue(0);
-  const mouseY = useMotionValue(0);
-  const smoothX = useSpring(mouseX, { stiffness: 75, damping: 24 });
-  const smoothY = useSpring(mouseY, { stiffness: 75, damping: 24 });
-
-  const bgX = useTransform(smoothX, (v) => (prefersReducedMotion ? 0 : v * -18));
-  const bgY = useTransform(smoothY, (v) => (prefersReducedMotion ? 0 : v * -10));
-  const portraitX = useTransform(smoothX, (v) => (prefersReducedMotion ? 0 : v * 12));
-  const portraitY = useTransform(smoothY, (v) => (prefersReducedMotion ? 0 : v * 12));
-  const badgeX = useTransform(smoothX, (v) => (prefersReducedMotion ? 0 : v * 16));
-  const badgeY = useTransform(smoothY, (v) => (prefersReducedMotion ? 0 : v * 16));
+  const bgTextRef = useRef<HTMLDivElement | null>(null);
+  const portraitRef = useRef<HTMLDivElement | null>(null);
+  const badgeRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (prefersReducedMotion) return;
     if (typeof window === 'undefined') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     if (!window.matchMedia('(pointer: fine)').matches) return;
+
+    let rafId: number | null = null;
+    let targetX = 0;
+    let targetY = 0;
+
+    const applyParallax = () => {
+      rafId = null;
+      if (bgTextRef.current) {
+        bgTextRef.current.style.transform = `translate3d(calc(-50% + ${targetX * -18}px), calc(-50% + ${targetY * -10}px), 0)`;
+      }
+      if (portraitRef.current) {
+        portraitRef.current.style.transform = `translate3d(${targetX * 12}px, ${targetY * 12}px, 0)`;
+      }
+      if (badgeRef.current) {
+        badgeRef.current.style.transform = `translate3d(${targetX * 16}px, ${targetY * 16}px, 0)`;
+      }
+    };
 
     const handleMouseMove = (e: MouseEvent) => {
       const { innerWidth, innerHeight } = window;
       if (!innerWidth || !innerHeight) return;
-      mouseX.set((e.clientX - innerWidth / 2) / (innerWidth / 2));
-      mouseY.set((e.clientY - innerHeight / 2) / (innerHeight / 2));
+      targetX = (e.clientX - innerWidth / 2) / (innerWidth / 2);
+      targetY = (e.clientY - innerHeight / 2) / (innerHeight / 2);
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(applyParallax);
+      }
     };
+
     window.addEventListener('mousemove', handleMouseMove, { passive: true });
-    return () => window.removeEventListener('mousemove', handleMouseMove);
-  }, [prefersReducedMotion, mouseX, mouseY]);
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
 
   return (
     <section
@@ -54,25 +67,20 @@ export const HeroStorySection: React.FC<HeroStorySectionProps> = ({
       <div className="absolute inset-0 opacity-[0.35] editorial-grid pointer-events-none" />
 
       {/* GIANT BACKGROUND TYPOGRAPHY OVERLAP */}
-      <motion.div
+      <div
+        ref={bgTextRef}
         aria-hidden="true"
-        style={{ x: bgX, y: bgY }}
-        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full text-center pointer-events-none opacity-[0.06] select-none z-0"
+        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full text-center pointer-events-none opacity-[0.06] select-none z-0 transition-transform duration-200 ease-out will-change-transform"
       >
         <span className="text-[12vw] font-extrabold tracking-tighter text-black uppercase leading-none block">
           MOHANASUNDARAM
         </span>
-      </motion.div>
+      </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 w-full relative z-10 my-auto">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 w-full relative z-10 pt-2 sm:pt-4">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-          {/* LEFT: Typography Narrative */}
-          <motion.div
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:col-span-7 xl:col-span-8 flex flex-col items-start min-w-0"
-          >
+          {/* LEFT: Typography Narrative (immediate SSR visibility for LCP) */}
+          <div className="lg:col-span-7 xl:col-span-8 flex flex-col items-start min-w-0">
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-black/15 bg-neutral-50 mb-6 shadow-sm">
               <span className="w-1.5 h-1.5 rounded-full bg-black animate-ping motion-reduce:animate-none" />
               <span className="text-xs font-mono font-semibold tracking-wider text-neutral-800 uppercase">
@@ -128,22 +136,15 @@ export const HeroStorySection: React.FC<HeroStorySectionProps> = ({
               <span className="px-2 py-0.5 bg-neutral-100 border border-black/10 rounded">TAMIL NADU, INDIA</span>
               <span className="px-2 py-0.5 bg-neutral-100 border border-black/10 rounded">AI / WEB / IOT</span>
             </div>
-          </motion.div>
+          </div>
 
           {/* RIGHT: Signature Technical Portrait */}
-          <motion.div
-            initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.7, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:col-span-5 xl:col-span-4 flex justify-center relative"
-          >
+          <div className="lg:col-span-5 xl:col-span-4 flex justify-center relative">
             <div className="relative w-full max-w-[320px] sm:max-w-[380px] lg:max-w-[420px] aspect-square flex items-center justify-center">
-              {/* Outer Thin Technical Orbit */}
-              <motion.div
+              {/* Outer Thin Technical Orbit (GPU-only CSS spin) */}
+              <div
                 aria-hidden="true"
-                animate={prefersReducedMotion ? undefined : { rotate: 360 }}
-                transition={prefersReducedMotion ? undefined : { duration: 30, ease: 'linear', repeat: Infinity }}
-                className="absolute inset-0 rounded-full border border-dashed border-black/15 pointer-events-none"
+                className="absolute inset-0 rounded-full border border-dashed border-black/15 pointer-events-none animate-spin-slow motion-reduce:animate-none"
               />
 
               {/* Engineering Coordinate Annotations */}
@@ -155,9 +156,9 @@ export const HeroStorySection: React.FC<HeroStorySectionProps> = ({
               </div>
 
               {/* Main Portrait Frame */}
-              <motion.div
-                style={{ x: portraitX, y: portraitY }}
-                className="relative w-[78%] h-[78%] rounded-full overflow-hidden border-2 border-black bg-neutral-100 shadow-2xl flex items-center justify-center group"
+              <div
+                ref={portraitRef}
+                className="relative w-[78%] h-[78%] rounded-full overflow-hidden border-2 border-black bg-neutral-100 shadow-2xl flex items-center justify-center group transition-transform duration-150 ease-out will-change-transform"
               >
                 {profile.portraitUrl && !imgError ? (
                   <Image
@@ -183,20 +184,20 @@ export const HeroStorySection: React.FC<HeroStorySectionProps> = ({
                     </span>
                   </div>
                 )}
-              </motion.div>
+              </div>
 
               {/* Floating Data Badge */}
-              <motion.div
-                style={{ x: badgeX, y: badgeY }}
-                className="absolute bottom-6 left-2 sm:left-4 max-w-[calc(100%-1rem)] z-20 bg-white/95 backdrop-blur-md border border-black px-3 sm:px-3.5 py-1.5 rounded-full shadow-md flex items-center gap-2"
+              <div
+                ref={badgeRef}
+                className="absolute bottom-6 left-2 sm:left-4 max-w-[calc(100%-1rem)] z-20 bg-white/95 backdrop-blur-md border border-black px-3 sm:px-3.5 py-1.5 rounded-full shadow-md flex items-center gap-2 transition-transform duration-150 ease-out will-change-transform"
               >
                 <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse motion-reduce:animate-none shrink-0" />
                 <span className="text-[10px] font-mono font-bold tracking-wider text-neutral-900 uppercase truncate">
                   BUILDING REAL PRODUCTS
                 </span>
-              </motion.div>
+              </div>
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>
