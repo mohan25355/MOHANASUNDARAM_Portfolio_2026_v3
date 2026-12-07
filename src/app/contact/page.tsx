@@ -20,11 +20,16 @@ import { dataService } from '@/lib/services/dataService';
 import { INITIAL_PROFILE } from '@/lib/data/seedData';
 import { Profile } from '@/types';
 
-const SERVICE_ID = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID;
-const TEMPLATE_ID = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID;
-const PUBLIC_KEY = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY;
+const SERVICE_ID = (process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID || '').trim();
+const TEMPLATE_ID = (process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID || '').trim();
+const PUBLIC_KEY = (process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY || '').trim();
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const SUBMISSION_COOLDOWN_MS = 30000;
+
+function stripControlChars(input: string): string {
+  return input.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '');
+}
 
 type FormStatus = 'idle' | 'sending' | 'success' | 'error';
 
@@ -37,7 +42,9 @@ export default function ContactPage() {
   const [honeypot, setHoneypot] = useState('');
   const [status, setStatus] = useState<FormStatus>('idle');
   const [validationError, setValidationError] = useState('');
+  const [deliveryError, setDeliveryError] = useState('');
   const submittingRef = useRef(false);
+  const lastSubmittedAtRef = useRef<number>(0);
 
   useEffect(() => {
     async function loadProfile() {
@@ -54,13 +61,20 @@ export default function ContactPage() {
   const whatsappUrl = `https://wa.me/${contact.whatsapp}?text=${whatsappMsg}`;
 
   const validate = (): string | null => {
-    if (name.trim().length < 2) return 'Name must be at least 2 characters.';
-    if (name.trim().length > 80) return 'Name must be 80 characters or fewer.';
-    if (!EMAIL_REGEX.test(email.trim())) return 'Please enter a valid email address.';
-    if (subject.trim().length === 0) return 'Subject is required.';
-    if (subject.trim().length > 150) return 'Subject must be 150 characters or fewer.';
-    if (message.trim().length < 10) return 'Message must be at least 10 characters.';
-    if (message.trim().length > 5000) return 'Message must be 5000 characters or fewer.';
+    const trimmedName = stripControlChars(name).trim();
+    const trimmedEmail = stripControlChars(email).trim();
+    const trimmedSubject = stripControlChars(subject).trim();
+    const trimmedMessage = stripControlChars(message).trim();
+
+    if (trimmedName.length < 2) return 'Name must be at least 2 characters.';
+    if (trimmedName.length > 80) return 'Name must be 80 characters or fewer.';
+    if (!trimmedEmail || trimmedEmail.length > 254 || !EMAIL_REGEX.test(trimmedEmail)) {
+      return 'Please enter a valid email address.';
+    }
+    if (trimmedSubject.length < 2) return 'Subject must be at least 2 characters.';
+    if (trimmedSubject.length > 150) return 'Subject must be 150 characters or fewer.';
+    if (trimmedMessage.length < 10) return 'Message must be at least 10 characters.';
+    if (trimmedMessage.length > 5000) return 'Message must be 5000 characters or fewer.';
     return null;
   };
 
@@ -75,62 +89,68 @@ export default function ContactPage() {
     if (submittingRef.current || status === 'sending') return;
 
     setValidationError('');
+    setDeliveryError('');
+
+    const now = Date.now();
+    if (lastSubmittedAtRef.current > 0 && now - lastSubmittedAtRef.current < SUBMISSION_COOLDOWN_MS) {
+      const waitSec = Math.ceil((SUBMISSION_COOLDOWN_MS - (now - lastSubmittedAtRef.current)) / 1000);
+      setValidationError(`Please wait ${waitSec}s before sending another message.`);
+      return;
+    }
+
     const err = validate();
     if (err) {
       setValidationError(err);
       return;
     }
 
+    if (!SERVICE_ID || !TEMPLATE_ID || !PUBLIC_KEY) {
+      setStatus('error');
+      setDeliveryError(
+        'Email delivery service is not configured yet. Please email mohanasundaram25355@gmail.com directly.'
+      );
+      return;
+    }
+
     submittingRef.current = true;
     setStatus('sending');
 
+    const cleanName = stripControlChars(name).trim();
+    const cleanEmail = stripControlChars(email).trim();
+    const cleanSubject = stripControlChars(subject).trim();
+    const cleanMessage = stripControlChars(message).trim();
+
     const templateParams = {
-      from_name: name.trim(),
-      from_email: email.trim(),
-      subject: subject.trim(),
-      message: message.trim(),
-      reply_to: email.trim(),
-      submitted_at: new Date().toLocaleString('en-IN', {
-        day: '2-digit', month: 'short', year: 'numeric',
-        hour: '2-digit', minute: '2-digit',
-      }),
-      source: 'Mohanasundaram B Portfolio',
+      name: cleanName,
+      email: cleanEmail,
+      subject: cleanSubject,
+      message: cleanMessage,
+      reply_to: cleanEmail,
+      to_email: 'mohanasundaram25355@gmail.com',
     };
 
-    let storedInDb = false;
-    let sentViaEmailJs = false;
-
     try {
-      const apiPromise = fetch('/api/contact', {
+      // Never report success if EmailJS fails; persist to MongoDB best-effort in parallel
+      const dbPromise = fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: name.trim(),
-          email: email.trim(),
-          subject: subject.trim(),
-          message: message.trim(),
+          name: cleanName,
+          email: cleanEmail,
+          subject: cleanSubject,
+          message: cleanMessage,
           website: honeypot,
         }),
-      })
-        .then((res) => {
-          if (res.ok) storedInDb = true;
-          return res;
-        })
-        .catch(() => null);
+      }).catch(() => null);
 
-      const emailPromise =
-        SERVICE_ID && TEMPLATE_ID && PUBLIC_KEY
-          ? emailjs
-              .send(SERVICE_ID, TEMPLATE_ID, templateParams, { publicKey: PUBLIC_KEY })
-              .then(() => {
-                sentViaEmailJs = true;
-              })
-              .catch(() => null)
-          : Promise.resolve();
+      const emailResult = await emailjs.send(SERVICE_ID, TEMPLATE_ID, templateParams, {
+        publicKey: PUBLIC_KEY,
+      });
 
-      await Promise.all([apiPromise, emailPromise]);
+      await dbPromise;
 
-      if (storedInDb || sentViaEmailJs) {
+      if (emailResult && emailResult.status >= 200 && emailResult.status < 300) {
+        lastSubmittedAtRef.current = Date.now();
         setStatus('success');
         setName('');
         setEmail('');
@@ -138,9 +158,22 @@ export default function ContactPage() {
         setMessage('');
       } else {
         setStatus('error');
+        setDeliveryError(
+          'Your message could not be delivered right now. Please try again or email mohanasundaram25355@gmail.com directly.'
+        );
       }
-    } catch {
+    } catch (error: any) {
       setStatus('error');
+      const errStatus = typeof error?.status === 'number' ? error.status : 0;
+      if (errStatus === 429) {
+        setDeliveryError(
+          'Too many messages sent recently. Please wait a minute before trying again.'
+        );
+      } else {
+        setDeliveryError(
+          'Your message could not be delivered via email right now. Please try again or email mohanasundaram25355@gmail.com directly.'
+        );
+      }
     } finally {
       submittingRef.current = false;
     }
@@ -149,6 +182,7 @@ export default function ContactPage() {
   const handleTryAgain = () => {
     setStatus('idle');
     setValidationError('');
+    setDeliveryError('');
   };
 
   return (
@@ -303,17 +337,22 @@ export default function ContactPage() {
           <div className="lg:col-span-7 bg-[#F7F7F5] p-8 md:p-12 rounded-xl border border-black/10 shadow-2xs">
             {status === 'success' ? (
               /* ── SUCCESS STATE ── */
-              <div className="py-12 flex flex-col items-center text-center">
+              <div role="status" aria-live="polite" className="py-12 flex flex-col items-center text-center">
                 <div className="w-16 h-16 rounded-full bg-emerald-100 border border-emerald-300 flex items-center justify-center mb-4 text-emerald-700">
                   <CheckCircle2 className="w-8 h-8" />
                 </div>
                 <h3 className="text-2xl font-bold text-neutral-950 mb-2">Message Sent!</h3>
                 <p className="text-sm text-neutral-600 max-w-sm mb-6">
-                  Your message has been sent successfully. I&apos;ll get back to you as soon as possible.
+                  Your message has been delivered to my inbox. I&apos;ll get back to you as soon as possible.
                 </p>
                 <button
-                  onClick={() => setStatus('idle')}
-                  className="px-6 py-2.5 bg-black text-white rounded-md text-xs font-mono font-semibold uppercase"
+                  type="button"
+                  onClick={() => {
+                    setStatus('idle');
+                    setValidationError('');
+                    setDeliveryError('');
+                  }}
+                  className="px-6 py-2.5 bg-black text-white rounded-md text-xs font-mono font-semibold uppercase focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
                 >
                   Send Another Message
                 </button>
@@ -337,7 +376,11 @@ export default function ContactPage() {
 
                 {/* Validation / Error Banner */}
                 {(validationError || status === 'error') && (
-                  <div className="p-3.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-md flex items-start gap-2.5">
+                  <div
+                    role="alert"
+                    aria-live="assertive"
+                    className="p-3.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-md flex items-start gap-2.5"
+                  >
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                     <div>
                       <p className="font-semibold">
@@ -345,13 +388,14 @@ export default function ContactPage() {
                       </p>
                       <p className="mt-0.5">
                         {validationError ||
+                          deliveryError ||
                           'Your message could not be delivered. Please try again or email me directly.'}
                       </p>
                       {status === 'error' && !validationError && (
                         <button
                           type="button"
                           onClick={handleTryAgain}
-                          className="mt-1.5 text-red-700 underline font-semibold"
+                          className="mt-1.5 text-red-700 underline font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 rounded"
                         >
                           Try Again
                         </button>
@@ -367,14 +411,16 @@ export default function ContactPage() {
                     </label>
                     <input
                       id="contact-name"
+                      name="name"
                       type="text"
                       value={name}
-                      onChange={(e) => { setName(e.target.value); setValidationError(''); }}
+                      onChange={(e) => { setName(e.target.value); setValidationError(''); setDeliveryError(''); }}
                       required
+                      aria-invalid={Boolean(validationError && name.trim().length < 2)}
                       placeholder="e.g. Alex Morgan"
                       maxLength={80}
                       disabled={status === 'sending'}
-                      className="w-full px-4 py-3 bg-white border border-black/15 rounded-md text-sm text-neutral-900 focus:outline-none focus:border-black disabled:opacity-60"
+                      className="w-full px-4 py-3 bg-white border border-black/15 rounded-md text-sm text-neutral-900 focus:outline-none focus:border-black focus:ring-2 focus:ring-black/10 disabled:opacity-60"
                     />
                   </div>
 
@@ -384,14 +430,16 @@ export default function ContactPage() {
                     </label>
                     <input
                       id="contact-email"
+                      name="email"
                       type="email"
                       value={email}
-                      onChange={(e) => { setEmail(e.target.value); setValidationError(''); }}
+                      onChange={(e) => { setEmail(e.target.value); setValidationError(''); setDeliveryError(''); }}
                       required
+                      aria-invalid={Boolean(validationError && !EMAIL_REGEX.test(email.trim()))}
                       placeholder="alex@company.com"
                       maxLength={254}
                       disabled={status === 'sending'}
-                      className="w-full px-4 py-3 bg-white border border-black/15 rounded-md text-sm text-neutral-900 focus:outline-none focus:border-black disabled:opacity-60"
+                      className="w-full px-4 py-3 bg-white border border-black/15 rounded-md text-sm text-neutral-900 focus:outline-none focus:border-black focus:ring-2 focus:ring-black/10 disabled:opacity-60"
                     />
                   </div>
                 </div>
@@ -402,14 +450,16 @@ export default function ContactPage() {
                   </label>
                   <input
                     id="contact-subject"
+                    name="subject"
                     type="text"
                     value={subject}
-                    onChange={(e) => { setSubject(e.target.value); setValidationError(''); }}
+                    onChange={(e) => { setSubject(e.target.value); setValidationError(''); setDeliveryError(''); }}
                     required
+                    aria-invalid={Boolean(validationError && subject.trim().length < 2)}
                     placeholder="Project Inquiry / Opportunity"
                     maxLength={150}
                     disabled={status === 'sending'}
-                    className="w-full px-4 py-3 bg-white border border-black/15 rounded-md text-sm text-neutral-900 focus:outline-none focus:border-black disabled:opacity-60"
+                    className="w-full px-4 py-3 bg-white border border-black/15 rounded-md text-sm text-neutral-900 focus:outline-none focus:border-black focus:ring-2 focus:ring-black/10 disabled:opacity-60"
                   />
                 </div>
 
@@ -419,14 +469,16 @@ export default function ContactPage() {
                   </label>
                   <textarea
                     id="contact-message"
+                    name="message"
                     rows={5}
                     value={message}
-                    onChange={(e) => { setMessage(e.target.value); setValidationError(''); }}
+                    onChange={(e) => { setMessage(e.target.value); setValidationError(''); setDeliveryError(''); }}
                     required
+                    aria-invalid={Boolean(validationError && message.trim().length < 10)}
                     placeholder="Describe your project, role opportunity, or collaboration idea..."
                     maxLength={5000}
                     disabled={status === 'sending'}
-                    className="w-full px-4 py-3 bg-white border border-black/15 rounded-md text-sm text-neutral-900 focus:outline-none focus:border-black disabled:opacity-60"
+                    className="w-full px-4 py-3 bg-white border border-black/15 rounded-md text-sm text-neutral-900 focus:outline-none focus:border-black focus:ring-2 focus:ring-black/10 disabled:opacity-60"
                   />
                   <p className="text-[10px] font-mono text-neutral-400 text-right mt-1">
                     {message.length}/5000
@@ -436,7 +488,7 @@ export default function ContactPage() {
                 <button
                   type="submit"
                   disabled={status === 'sending'}
-                  className="w-full py-4 bg-black text-white font-mono text-xs font-semibold uppercase tracking-wider rounded-md hover:bg-neutral-800 transition-colors flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+                  className="w-full py-4 bg-black text-white font-mono text-xs font-semibold uppercase tracking-wider rounded-md hover:bg-neutral-800 transition-colors flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
                 >
                   {status === 'sending' ? (
                     <>
