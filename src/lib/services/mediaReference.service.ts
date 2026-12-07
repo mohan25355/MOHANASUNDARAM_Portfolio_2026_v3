@@ -43,7 +43,7 @@ export async function findMediaReferences(fileId: string): Promise<number> {
     const [projects, achievements, ipRecords, profileDoc, testimonials] = await Promise.all([
       projectsCol.find({}, { projection: { coverImageFileId: 1, coverImageUrl: 1, coverImage: 1, homepageImageFileId: 1, homepageImage: 1, gallery: 1 } }).toArray(),
       achCol.find({}, { projection: { coverImageFileId: 1, coverImageUrl: 1, coverImage: 1, certificateFileId: 1, certificateUrl: 1 } }).toArray(),
-      ipCol.find({}, { projection: { documentFileId: 1, documentUrl: 1, coverImageUrl: 1 } }).toArray(),
+      ipCol.find({}, { projection: { documentFileId: 1, documentUrl: 1, coverImageFileId: 1, coverImageUrl: 1 } }).toArray(),
       settingsCol.findOne({ _id: 'profile' as any }, { projection: { portraitFileId: 1, portraitUrl: 1, lifestyleImageUrl: 1 } }),
       testCol.find({}, { projection: { authorImage: 1 } }).toArray(),
     ]);
@@ -68,6 +68,7 @@ export async function findMediaReferences(fileId: string): Promise<number> {
     for (const ip of ipRecords) {
       referenceCount += countUrlMatches(ip.documentFileId, urlPattern, fileId);
       referenceCount += countUrlMatches(ip.documentUrl, urlPattern, fileId);
+      referenceCount += countUrlMatches(ip.coverImageFileId, urlPattern, fileId);
       referenceCount += countUrlMatches(ip.coverImageUrl, urlPattern, fileId);
     }
 

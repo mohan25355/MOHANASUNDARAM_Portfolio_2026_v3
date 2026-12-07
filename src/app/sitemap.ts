@@ -1,24 +1,35 @@
 import { MetadataRoute } from 'next';
 import { serverDataService } from '@/lib/services/serverDataService';
+import { getSiteUrl } from '@/lib/seo/siteUrl';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://mohanasundaram.site';
+  const baseUrl = getSiteUrl();
 
-  const projects = await serverDataService.getProjects(true);
-  const achievements = await serverDataService.getAchievements(true);
+  const [projects, achievements, ipRecords] = await Promise.all([
+    serverDataService.getProjects(true),
+    serverDataService.getAchievements(true),
+    serverDataService.getIPRecords(true),
+  ]);
 
-  const projectUrls = projects.map((p) => ({
+  const projectUrls = projects.map((p: any) => ({
     url: `${baseUrl}/projects/${p.slug}`,
-    lastModified: new Date(),
+    lastModified: p.updatedAt ? new Date(p.updatedAt) : new Date(),
     changeFrequency: 'monthly' as const,
     priority: 0.8,
   }));
 
-  const achievementUrls = achievements.map((a) => ({
+  const achievementUrls = achievements.map((a: any) => ({
     url: `${baseUrl}/achievements/${a.slug}`,
-    lastModified: new Date(),
+    lastModified: a.updatedAt ? new Date(a.updatedAt) : new Date(),
+    changeFrequency: 'monthly' as const,
+    priority: 0.75,
+  }));
+
+  const ipUrls = ipRecords.map((ip: any) => ({
+    url: `${baseUrl}/intellectual-property/${ip.slug}`,
+    lastModified: ip.updatedAt ? new Date(ip.updatedAt) : new Date(),
     changeFrequency: 'monthly' as const,
     priority: 0.8,
   }));
@@ -46,7 +57,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${baseUrl}/about`,
       lastModified: new Date(),
       changeFrequency: 'monthly' as const,
-      priority: 0.8,
+      priority: 0.85,
     },
     {
       url: `${baseUrl}/contact`,
@@ -56,5 +67,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  return [...staticUrls, ...projectUrls, ...achievementUrls];
+  return [...staticUrls, ...projectUrls, ...achievementUrls, ...ipUrls];
 }

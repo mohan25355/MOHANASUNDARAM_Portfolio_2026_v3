@@ -97,7 +97,7 @@ export async function POST(request: Request) {
       if (!doc) {
         return noStoreJson({ error: `ENTITY_NOT_FOUND: Project ${entityId} does not exist.` }, { status: 404 });
       }
-      oldFileId = (doc.coverImageFileId as string) || '';
+      oldFileId = mediaType === 'gallery' ? '' : ((doc.coverImageFileId as string) || '');
       slug = (doc.slug as string) || '';
     } else if (entityType === 'achievement' && entityId) {
       const col = await getReadyCollection(COLLECTIONS.ACHIEVEMENTS);
@@ -132,7 +132,10 @@ export async function POST(request: Request) {
       if (!doc) {
         return noStoreJson({ error: `ENTITY_NOT_FOUND: IP Record ${entityId} does not exist.` }, { status: 404 });
       }
-      oldFileId = (doc.documentFileId as string) || '';
+      oldFileId =
+        mediaType === 'cover'
+          ? (doc.coverImageFileId as string) || ''
+          : (doc.documentFileId as string) || '';
       slug = (doc.slug as string) || '';
     } else if (entityType === 'profile') {
       const col = await getReadyCollection(COLLECTIONS.SITE_SETTINGS);
@@ -173,19 +176,29 @@ export async function POST(request: Request) {
 
     if (entityType === 'project' && entityId) {
       const col = await getReadyCollection(COLLECTIONS.PROJECTS);
-      await col.updateOne(
-        { id: entityId },
-        {
-          $set: {
-            coverImageFileId: newFileId,
-            coverImage: mediaUrl,
-            coverImageUrl: mediaUrl,
-            coverImageAlt: altText || `${entityId} cover image`,
-            coverImageUpdatedAt: now,
-            updatedAt: now,
-          },
-        }
-      );
+      if (mediaType === 'gallery') {
+        await col.updateOne(
+          { id: entityId },
+          {
+            $push: { gallery: mediaUrl } as any,
+            $set: { updatedAt: now },
+          }
+        );
+      } else {
+        await col.updateOne(
+          { id: entityId },
+          {
+            $set: {
+              coverImageFileId: newFileId,
+              coverImage: mediaUrl,
+              coverImageUrl: mediaUrl,
+              coverImageAlt: altText || `${entityId} cover image`,
+              coverImageUpdatedAt: now,
+              updatedAt: now,
+            },
+          }
+        );
+      }
       revalidatePath('/');
       revalidatePath('/projects');
       if (slug) revalidatePath(`/projects/${slug}`);
@@ -214,18 +227,42 @@ export async function POST(request: Request) {
       if (slug) revalidatePath(`/achievements/${slug}`);
     } else if (entityType === 'intellectual-property' && entityId) {
       const col = await getReadyCollection(COLLECTIONS.INTELLECTUAL_PROPERTY);
-      await col.updateOne(
-        { id: entityId },
-        { $set: { documentFileId: newFileId, documentUrl: mediaUrl, updatedAt: now } }
-      );
+      if (mediaType === 'cover') {
+        await col.updateOne(
+          { id: entityId },
+          {
+            $set: {
+              coverImageFileId: newFileId,
+              coverImageUrl: mediaUrl,
+              coverImageAlt: altText || `${entityId} certificate or document preview`,
+              updatedAt: now,
+            },
+          }
+        );
+      } else {
+        await col.updateOne(
+          { id: entityId },
+          { $set: { documentFileId: newFileId, documentUrl: mediaUrl, updatedAt: now } }
+        );
+      }
       revalidatePath('/');
+      revalidatePath('/achievements');
+      if (slug) revalidatePath(`/intellectual-property/${slug}`);
     } else if (entityType === 'profile') {
       const col = await getReadyCollection(COLLECTIONS.SITE_SETTINGS);
-      await col.updateOne(
-        { _id: 'profile' as any },
-        { $set: { portraitFileId: newFileId, portraitUrl: mediaUrl, updatedAt: now } }
-      );
+      if (mediaType === 'resume') {
+        await col.updateOne(
+          { _id: 'profile' as any },
+          { $set: { resumeUrl: mediaUrl, resumeFileId: newFileId, updatedAt: now } }
+        );
+      } else {
+        await col.updateOne(
+          { _id: 'profile' as any },
+          { $set: { portraitFileId: newFileId, portraitUrl: mediaUrl, lifestyleImageUrl: mediaUrl, updatedAt: now } }
+        );
+      }
       revalidatePath('/');
+      revalidatePath('/about');
     }
 
     if (oldFileId && ObjectId.isValid(oldFileId)) {

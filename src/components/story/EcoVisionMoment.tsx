@@ -103,12 +103,12 @@ export const EcoVisionMoment: React.FC<EcoVisionMomentProps> = ({ project }) => 
                   <span className="font-bold text-neutral-900">Indian Patent Office</span>
                 </div>
                 <div>
-                  <span className="text-neutral-400 block uppercase text-[10px]">Domain</span>
-                  <span className="font-bold text-neutral-900">AI &amp; Agricultural Tech</span>
+                  <span className="text-neutral-400 block uppercase text-[10px]">Status</span>
+                  <span className="font-bold text-neutral-900">Published Patent App</span>
                 </div>
                 <div>
                   <span className="text-neutral-400 block uppercase text-[10px]">Role</span>
-                  <span className="font-bold text-neutral-900">Lead Vision Developer</span>
+                  <span className="font-bold text-neutral-900">First Inventor</span>
                 </div>
               </div>
             </div>

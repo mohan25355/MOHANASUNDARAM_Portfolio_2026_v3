@@ -13,13 +13,20 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({
   testimonials,
 }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
+  const verifiedTestimonials = (testimonials || []).filter(
+    (t) => t.published !== false && !t.isPlaceholder
+  );
+
+  if (verifiedTestimonials.length === 0) {
+    return null;
+  }
 
   const handlePrev = () => {
-    setCurrentIndex((prev) => (prev === 0 ? testimonials.length - 1 : prev - 1));
+    setCurrentIndex((prev) => (prev === 0 ? verifiedTestimonials.length - 1 : prev - 1));
   };
 
   const handleNext = () => {
-    setCurrentIndex((prev) => (prev === testimonials.length - 1 ? 0 : prev + 1));
+    setCurrentIndex((prev) => (prev === verifiedTestimonials.length - 1 ? 0 : prev + 1));
   };
 
   return (
@@ -60,7 +67,7 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({
 
         {/* Desktop 3-Card Grid */}
         <div className="hidden lg:grid grid-cols-3 gap-8">
-          {testimonials.map((t, idx) => (
+          {verifiedTestimonials.map((t, idx) => (
             <motion.div
               key={t.id}
               initial={{ opacity: 0, y: 20 }}
@@ -95,9 +102,9 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({
 
         {/* Mobile Single Card Carousel */}
         <div className="block lg:hidden">
-          {testimonials[currentIndex] && (
+          {verifiedTestimonials[currentIndex] && (
             <motion.div
-              key={testimonials[currentIndex].id}
+              key={verifiedTestimonials[currentIndex].id}
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -20 }}
@@ -107,20 +114,20 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({
               <div>
                 <Quote className="w-8 h-8 text-neutral-600 mb-6" />
                 <p className="text-base text-neutral-300 leading-relaxed italic mb-8">
-                  &ldquo;{testimonials[currentIndex].quote}&rdquo;
+                  &ldquo;{verifiedTestimonials[currentIndex].quote}&rdquo;
                 </p>
               </div>
 
               <div className="pt-6 border-t border-white/10 flex items-center gap-4">
                 <div className="w-10 h-10 rounded-full border border-white/20 bg-neutral-800 flex items-center justify-center font-mono font-bold text-xs text-white">
-                  {testimonials[currentIndex].authorName.charAt(0)}
+                  {verifiedTestimonials[currentIndex].authorName.charAt(0)}
                 </div>
                 <div>
                   <h4 className="text-sm font-bold text-white leading-tight">
-                    {testimonials[currentIndex].authorName}
+                    {verifiedTestimonials[currentIndex].authorName}
                   </h4>
                   <p className="text-xs text-neutral-400 mt-0.5">
-                    {testimonials[currentIndex].authorRole}
+                    {verifiedTestimonials[currentIndex].authorRole}
                   </p>
                 </div>
               </div>

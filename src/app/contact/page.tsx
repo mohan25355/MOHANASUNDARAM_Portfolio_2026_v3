@@ -1,8 +1,33 @@
 import React from 'react';
+import { Metadata } from 'next';
 import { serverDataService } from '@/lib/services/serverDataService';
 import { ContactClient, EmailJsPublicConfig } from '@/components/contact/ContactClient';
+import { getSiteUrl } from '@/lib/seo/siteUrl';
 
 export const dynamic = 'force-dynamic';
+
+const siteUrl = getSiteUrl();
+
+export const metadata: Metadata = {
+  title: 'Contact Mohanasundaram B — Software & AI Collaborations',
+  description:
+    'Get in touch with Mohanasundaram B for software engineering internships, AI and full-stack development projects, or technical collaborations.',
+  alternates: {
+    canonical: `${siteUrl}/contact`,
+  },
+  openGraph: {
+    title: 'Contact Mohanasundaram B',
+    description:
+      'Direct email contact form, WhatsApp, LinkedIn, and GitHub for Mohanasundaram B.',
+    url: `${siteUrl}/contact`,
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'Contact Mohanasundaram B',
+    description: 'Reach Mohanasundaram B for software engineering and AI projects.',
+  },
+};
 
 function readEmailJsRuntimeConfig(): EmailJsPublicConfig {
   const serviceId = (
@@ -37,5 +62,39 @@ export default async function ContactPage() {
   const profile = await serverDataService.getProfile();
   const emailConfig = readEmailJsRuntimeConfig();
 
-  return <ContactClient initialProfile={profile} emailConfig={emailConfig} />;
+  const breadcrumbSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
+      { '@type': 'ListItem', position: 2, name: 'Contact', item: `${siteUrl}/contact` },
+    ],
+  };
+
+  const contactPageSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'ContactPage',
+    name: `Contact ${profile.name}`,
+    url: `${siteUrl}/contact`,
+    mainEntity: {
+      '@type': 'Person',
+      name: profile.name,
+      email: `mailto:${profile.contact.email}`,
+      telephone: profile.contact.phone,
+    },
+  };
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(contactPageSchema) }}
+      />
+      <ContactClient initialProfile={profile} emailConfig={emailConfig} />
+    </>
+  );
 }

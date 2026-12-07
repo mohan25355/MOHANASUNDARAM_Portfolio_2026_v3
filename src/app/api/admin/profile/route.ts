@@ -41,12 +41,19 @@ export async function PUT(request: Request) {
     const github = sanitizeString(rawSocials.github ?? current.contact.socials.github, 300);
     const instagram = sanitizeString(rawSocials.instagram ?? current.contact.socials.instagram, 300);
 
+    const portraitUrl = sanitizeString((body as any).portraitUrl ?? current.portraitUrl, 500);
+    const lifestyleImageUrl = sanitizeString((body as any).lifestyleImageUrl ?? current.lifestyleImageUrl, 500);
+    const resumeUrl = sanitizeString((body as any).resumeUrl ?? current.resumeUrl, 500);
+
     if (
       !isSafeHttpOrRelativeUrl(linkedin) ||
       !isSafeHttpOrRelativeUrl(github) ||
-      !isSafeHttpOrRelativeUrl(instagram)
+      !isSafeHttpOrRelativeUrl(instagram) ||
+      !isSafeHttpOrRelativeUrl(portraitUrl) ||
+      !isSafeHttpOrRelativeUrl(lifestyleImageUrl) ||
+      !isSafeHttpOrRelativeUrl(resumeUrl)
     ) {
-      return noStoreJson({ error: 'INVALID_URL: Social URLs must use http(s).' }, { status: 400 });
+      return noStoreJson({ error: 'INVALID_URL: Links and media URLs must use http(s) or relative paths.' }, { status: 400 });
     }
 
     const email = sanitizeString(rawContact.email ?? (body as any).email ?? current.email, 254);
@@ -76,6 +83,15 @@ export async function PUT(request: Request) {
       biography: Array.isArray((body as any).biography)
         ? (body as any).biography.map((p: unknown) => sanitizeString(p, 1500)).filter(Boolean)
         : current.biography,
+      internship: sanitizeString((body as any).internship ?? current.internship, 200) || current.internship,
+      portraitUrl: portraitUrl || current.portraitUrl,
+      lifestyleImageUrl: lifestyleImageUrl || current.lifestyleImageUrl,
+      resumeUrl: resumeUrl || current.resumeUrl,
+      clientProjectsCount: sanitizeString((body as any).clientProjectsCount ?? current.clientProjectsCount, 20) || current.clientProjectsCount,
+      hackathonWinsCount: sanitizeString((body as any).hackathonWinsCount ?? current.hackathonWinsCount, 20) || current.hackathonWinsCount,
+      patentsCount: sanitizeString((body as any).patentsCount ?? current.patentsCount, 20) || current.patentsCount,
+      ipRecordsCount: sanitizeString((body as any).ipRecordsCount ?? current.ipRecordsCount, 20) || current.ipRecordsCount,
+      yearsBuildingCount: sanitizeString((body as any).yearsBuildingCount ?? current.yearsBuildingCount, 20) || current.yearsBuildingCount,
       graduationYear,
       cgpa,
       email,

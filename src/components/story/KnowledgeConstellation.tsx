@@ -18,12 +18,20 @@ export const KnowledgeConstellation: React.FC<KnowledgeConstellationProps> = ({
 
   const categoryIcons: Record<string, any> = {
     FRONTEND: Code2,
+    BACKEND: Database,
     'BACKEND / DATABASE': Database,
     PROGRAMMING: Cpu,
+    'AI / MACHINE LEARNING': Eye,
     'AI / ML & VISION': Eye,
+    TOOLS: Wrench,
     'TOOLS & HARDWARE': Wrench,
     'DESIGN & MEDIA': Palette,
   };
+
+  if (!selectedCat) return null;
+
+  const workingList = selectedCat.workingSkills || selectedCat.skills || [];
+  const learningList = selectedCat.learningSkills || [];
 
   return (
     <section id="chapter-03" data-nav-theme="light" className="py-24 md:py-32 bg-white editorial-border-top">
@@ -95,24 +103,51 @@ export const KnowledgeConstellation: React.FC<KnowledgeConstellationProps> = ({
                 </span>
               </div>
 
-              <h4 className="text-xl font-bold text-neutral-950 mb-6">
+              <h4 className="text-xl font-bold text-neutral-950 mb-5">
                 Applied Technologies &amp; Tooling
               </h4>
 
-              {/* Skills Tags List */}
-              <div className="flex flex-wrap gap-3">
-                {selectedCat.skills.map((skill) => (
-                  <motion.span
-                    key={skill}
-                    initial={{ scale: 0.9, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    transition={{ duration: 0.2 }}
-                    className="px-4 py-2 bg-[#F7F7F5] border border-black/15 rounded-lg text-sm font-mono font-medium text-neutral-900 shadow-2xs hover:border-black hover:bg-black hover:text-white transition-all cursor-default"
-                  >
-                    {skill}
-                  </motion.span>
-                ))}
+              {/* Working Proficiency */}
+              <div className="space-y-2.5 mb-5">
+                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-neutral-500 block">
+                  Working Proficiency
+                </span>
+                <div className="flex flex-wrap gap-2.5">
+                  {workingList.map((skill) => (
+                    <motion.span
+                      key={skill}
+                      initial={{ scale: 0.94, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ duration: 0.2 }}
+                      className="px-3.5 py-2 bg-[#F7F7F5] border border-black/15 rounded-lg text-xs sm:text-sm font-mono font-medium text-neutral-900 shadow-2xs hover:border-black hover:bg-black hover:text-white transition-all cursor-default"
+                    >
+                      {skill}
+                    </motion.span>
+                  ))}
+                </div>
               </div>
+
+              {/* Currently Learning */}
+              {learningList.length > 0 && (
+                <div className="space-y-2.5 pt-4 border-t border-black/10">
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-neutral-500 block">
+                    Currently Learning &amp; Exploring
+                  </span>
+                  <div className="flex flex-wrap gap-2.5">
+                    {learningList.map((skill) => (
+                      <motion.span
+                        key={skill}
+                        initial={{ scale: 0.94, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        transition={{ duration: 0.2 }}
+                        className="px-3.5 py-2 bg-white border border-dashed border-black/30 rounded-lg text-xs sm:text-sm font-mono font-medium text-neutral-700 cursor-default"
+                      >
+                        {skill}
+                      </motion.span>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="pt-6 border-t border-black/5 flex items-center justify-between text-xs font-mono text-neutral-500">
@@ -124,21 +159,30 @@ export const KnowledgeConstellation: React.FC<KnowledgeConstellationProps> = ({
 
         {/* Mobile Technical Index Accordion List */}
         <div className="block lg:hidden divide-y divide-black/10 border-b border-black/10">
-          {categories.map((cat) => (
-            <div key={cat.id} className="py-6">
-              <div className="flex items-center gap-3 mb-3">
-                <span className="text-xs font-mono font-bold text-neutral-400">{cat.number}</span>
-                <h3 className="text-lg font-bold text-neutral-950">{cat.categoryName}</h3>
+          {categories.map((cat) => {
+            const working = cat.workingSkills || cat.skills || [];
+            const learning = cat.learningSkills || [];
+            return (
+              <div key={cat.id} className="py-6 space-y-3">
+                <div className="flex items-center gap-3">
+                  <span className="text-xs font-mono font-bold text-neutral-400">{cat.number}</span>
+                  <h3 className="text-lg font-bold text-neutral-950">{cat.categoryName}</h3>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {working.map((s) => (
+                    <span key={s} className="px-3 py-1 bg-[#F7F7F5] border border-black/10 rounded text-xs font-mono text-neutral-800">
+                      {s}
+                    </span>
+                  ))}
+                  {learning.map((s) => (
+                    <span key={s} className="px-3 py-1 bg-white border border-dashed border-black/30 rounded text-xs font-mono text-neutral-600">
+                      {s} (Learning)
+                    </span>
+                  ))}
+                </div>
               </div>
-              <div className="flex flex-wrap gap-2">
-                {cat.skills.map((s) => (
-                  <span key={s} className="px-3 py-1 bg-[#F7F7F5] border border-black/10 rounded text-xs font-mono text-neutral-800">
-                    {s}
-                  </span>
-                ))}
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </section>

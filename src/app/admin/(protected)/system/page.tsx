@@ -34,6 +34,7 @@ interface SystemStatusData {
 
 export default function AdminSystemStatusPage() {
   const [status, setStatus] = useState<SystemStatusData | null>(null);
+  const [loadError, setLoadError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isSeeding, setIsSeeding] = useState(false);
   const [isTestingStorage, setIsTestingStorage] = useState(false);
@@ -42,14 +43,16 @@ export default function AdminSystemStatusPage() {
 
   const fetchSystemStatus = async () => {
     setIsLoading(true);
+    setLoadError('');
     try {
       const res = await fetch('/api/admin/system/status');
-      const data = await res.json();
-      if (data.success) {
-        setStatus(data.status);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || `Failed to load system status (HTTP ${res.status})`);
       }
-    } catch (err) {
-      // Failed to load status
+      setStatus(data.status);
+    } catch (err: any) {
+      setLoadError(err?.message || 'Unable to verify system diagnostics.');
     } finally {
       setIsLoading(false);
     }
@@ -160,7 +163,7 @@ export default function AdminSystemStatusPage() {
               PORTFOLIO SYSTEM HEALTH &amp; DIAGNOSTICS
             </h1>
             <p className="text-xs font-mono text-neutral-500 mt-1">
-              Verify Firebase Auth, RTDB Content CMS &amp; MongoDB Atlas GridFS Media Bucket
+              Verify Firebase Auth, MongoDB Atlas Content CMS &amp; GridFS Media Bucket
             </p>
           </div>
 
@@ -184,6 +187,12 @@ export default function AdminSystemStatusPage() {
             </button>
           </div>
         </div>
+
+        {loadError && (
+          <div className="p-4 bg-red-100 border border-red-300 text-red-950 text-xs font-mono rounded-lg mb-6">
+            {loadError}
+          </div>
+        )}
 
         {storageTestResult && (
           <div

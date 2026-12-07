@@ -76,10 +76,10 @@ export const OriginSection: React.FC<OriginSectionProps> = ({ profile }) => {
                 Undergraduate Degree
               </span>
               <h3 className="text-2xl sm:text-3xl font-extrabold text-neutral-950 mb-2">
-                B.E. Computer Science &amp; Engineering
+                {profile.degree}
               </h3>
               <p className="text-sm font-semibold text-neutral-700 mb-4">
-                Mailam Engineering College <span className="text-neutral-400">•</span> Tamil Nadu, India
+                {profile.college} <span className="text-neutral-400">•</span> {profile.location}
               </p>
               <p className="text-xs text-neutral-600 leading-relaxed max-w-lg">
                 Building a deep foundation in core computer science, software engineering design patterns, database architecture, and machine learning models.
@@ -89,7 +89,7 @@ export const OriginSection: React.FC<OriginSectionProps> = ({ profile }) => {
             <div className="md:col-span-5 flex flex-col sm:flex-row md:flex-col justify-center gap-6 md:border-l md:border-black/10 md:pl-8">
               <div className="pb-4 border-b border-black/5 sm:border-b-0 md:border-b">
                 <span className="text-3xl font-extrabold font-mono text-neutral-950 block">
-                  8.7 / 10
+                  {profile.cgpa} / 10
                 </span>
                 <span className="text-xs font-mono uppercase text-neutral-500">
                   Current Cumulative CGPA
@@ -98,7 +98,7 @@ export const OriginSection: React.FC<OriginSectionProps> = ({ profile }) => {
 
               <div>
                 <span className="text-3xl font-extrabold font-mono text-neutral-950 block">
-                  2024 — 2028
+                  {profile.graduationYear - 4} — {profile.graduationYear}
                 </span>
                 <span className="text-xs font-mono uppercase text-neutral-500">
                   Expected Graduation Year

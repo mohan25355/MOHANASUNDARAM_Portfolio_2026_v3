@@ -28,7 +28,6 @@ import type {
   SocialLink,
   IntellectualPropertyRecord,
   HomepageSectionConfig,
-  ContactMessage,
 } from '@/types';
 
 function stripMongoId<T extends Record<string, any>>(doc: T): Omit<T, '_id'> {
@@ -55,6 +54,41 @@ function sanitizeAchievementMedia(item: Achievement): Achievement {
     coverImageUrl: sanitizeLocalMediaPath(item.coverImageUrl) || undefined,
     homepageImage: sanitizeLocalMediaPath(item.homepageImage) || undefined,
     certificateUrl: sanitizeLocalMediaPath(item.certificateUrl) || undefined,
+  };
+}
+
+function sanitizeProjectMedia(project: Project): Project {
+  const gallery = Array.isArray(project.gallery)
+    ? project.gallery.map((g) => sanitizeLocalMediaPath(g)).filter(Boolean)
+    : [];
+
+  return {
+    ...project,
+    coverImage: sanitizeLocalMediaPath(project.coverImage),
+    coverImageUrl: sanitizeLocalMediaPath(project.coverImageUrl) || undefined,
+    homepageImage: sanitizeLocalMediaPath(project.homepageImage) || undefined,
+    gallery,
+  };
+}
+
+function sanitizeIPMedia(record: IntellectualPropertyRecord): IntellectualPropertyRecord {
+  return {
+    ...record,
+    coverImageUrl: sanitizeLocalMediaPath(record.coverImageUrl) || undefined,
+    documentUrl: sanitizeLocalMediaPath(record.documentUrl) || undefined,
+  };
+}
+
+function normalizeSkillCategory(cat: SkillCategory): SkillCategory {
+  const skills = Array.isArray(cat.skills) ? cat.skills : [];
+  const workingSkills = Array.isArray(cat.workingSkills) ? cat.workingSkills : skills;
+  const learningSkills = Array.isArray(cat.learningSkills) ? cat.learningSkills : [];
+  const combined = Array.from(new Set([...workingSkills, ...learningSkills, ...skills]));
+  return {
+    ...cat,
+    skills: combined,
+    workingSkills,
+    learningSkills,
   };
 }
 
@@ -131,13 +165,13 @@ export const serverDataService = {
       const fallback = onlyPublished
         ? INITIAL_PROJECTS.filter((p) => p.published !== false)
         : INITIAL_PROJECTS;
-      return [...fallback].sort((a, b) => a.sortOrder - b.sortOrder);
+      return [...fallback].map(sanitizeProjectMedia).sort((a, b) => a.sortOrder - b.sortOrder);
     }
     try {
       const col = await getReadyCollection(COLLECTIONS.PROJECTS);
       const query = onlyPublished ? { published: { $ne: false } } : {};
       const docs = await col.find(query, { projection: { _id: 0 } }).toArray();
-      const items = docs as unknown as Project[];
+      const items = (docs as unknown as Project[]).map(sanitizeProjectMedia);
       return items.sort(
         (a, b) => (a.homepageOrder ?? a.sortOrder ?? 99) - (b.homepageOrder ?? b.sortOrder ?? 99)
       );
@@ -146,21 +180,23 @@ export const serverDataService = {
       const fallback = onlyPublished
         ? INITIAL_PROJECTS.filter((p) => p.published !== false)
         : INITIAL_PROJECTS;
-      return [...fallback].sort((a, b) => a.sortOrder - b.sortOrder);
+      return [...fallback].map(sanitizeProjectMedia).sort((a, b) => a.sortOrder - b.sortOrder);
     }
   },
 
   async getProjectBySlug(slug: string): Promise<Project | null> {
     if (!isMongoDbConfigured()) {
-      return INITIAL_PROJECTS.find((p) => p.slug === slug) ?? null;
+      const found = INITIAL_PROJECTS.find((p) => p.slug === slug);
+      return found ? sanitizeProjectMedia(found) : null;
     }
     try {
       const col = await getReadyCollection(COLLECTIONS.PROJECTS);
       const doc = await col.findOne({ slug }, { projection: { _id: 0 } });
-      return (doc as unknown as Project) ?? null;
+      return doc ? sanitizeProjectMedia(doc as unknown as Project) : null;
     } catch (err) {
       console.warn('[ServerDataService] getProjectBySlug fallback:', err instanceof Error ? err.name : 'UnknownError');
-      return INITIAL_PROJECTS.find((p) => p.slug === slug) ?? null;
+      const found = INITIAL_PROJECTS.find((p) => p.slug === slug);
+      return found ? sanitizeProjectMedia(found) : null;
     }
   },
 
@@ -204,14 +240,14 @@ export const serverDataService = {
   },
 
   async getSkillCategories(): Promise<SkillCategory[]> {
-    if (!isMongoDbConfigured()) return [...INITIAL_SKILLS];
+    if (!isMongoDbConfigured()) return INITIAL_SKILLS.map(normalizeSkillCategory);
     try {
       const col = await getReadyCollection(COLLECTIONS.SKILLS);
       const docs = await col.find({}, { projection: { _id: 0 } }).sort({ number: 1 }).toArray();
-      return docs as unknown as SkillCategory[];
+      return (docs as unknown as SkillCategory[]).map(normalizeSkillCategory);
     } catch (err) {
       console.warn('[ServerDataService] getSkillCategories fallback:', err instanceof Error ? err.name : 'UnknownError');
-      return [...INITIAL_SKILLS];
+      return INITIAL_SKILLS.map(normalizeSkillCategory);
     }
   },
 
@@ -271,27 +307,41 @@ export const serverDataService = {
     }
   },
 
-  async getIPRecords(): Promise<IntellectualPropertyRecord[]> {
-    if (!isMongoDbConfigured()) return [...INITIAL_IP_RECORDS];
+  async getIPRecords(onlyPublished = false): Promise<IntellectualPropertyRecord[]> {
+    if (!isMongoDbConfigured()) {
+      const fallback = onlyPublished
+        ? INITIAL_IP_RECORDS.filter((r) => r.published !== false)
+        : INITIAL_IP_RECORDS;
+      return fallback.map(sanitizeIPMedia).sort((a, b) => a.sortOrder - b.sortOrder);
+    }
     try {
       const col = await getReadyCollection(COLLECTIONS.INTELLECTUAL_PROPERTY);
-      const docs = await col.find({}, { projection: { _id: 0 } }).sort({ sortOrder: 1 }).toArray();
-      return docs as unknown as IntellectualPropertyRecord[];
+      const query = onlyPublished ? { published: { $ne: false } } : {};
+      const docs = await col.find(query, { projection: { _id: 0 } }).sort({ sortOrder: 1 }).toArray();
+      const items = (docs as unknown as IntellectualPropertyRecord[]).map(sanitizeIPMedia);
+      return items.sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
     } catch (err) {
       console.warn('[ServerDataService] getIPRecords fallback:', err instanceof Error ? err.name : 'UnknownError');
-      return [...INITIAL_IP_RECORDS];
+      const fallback = onlyPublished
+        ? INITIAL_IP_RECORDS.filter((r) => r.published !== false)
+        : INITIAL_IP_RECORDS;
+      return fallback.map(sanitizeIPMedia).sort((a, b) => a.sortOrder - b.sortOrder);
     }
   },
 
-  async getContactMessages(): Promise<ContactMessage[]> {
-    if (!isMongoDbConfigured()) return [];
+  async getIPRecordBySlug(slug: string): Promise<IntellectualPropertyRecord | null> {
+    if (!isMongoDbConfigured()) {
+      const found = INITIAL_IP_RECORDS.find((r) => r.slug === slug);
+      return found ? sanitizeIPMedia(found) : null;
+    }
     try {
-      const col = await getReadyCollection(COLLECTIONS.CONTACT_MESSAGES);
-      const docs = await col.find({}, { projection: { _id: 0 } }).sort({ createdAt: -1 }).toArray();
-      return docs as unknown as ContactMessage[];
+      const col = await getReadyCollection(COLLECTIONS.INTELLECTUAL_PROPERTY);
+      const doc = await col.findOne({ slug }, { projection: { _id: 0 } });
+      return doc ? sanitizeIPMedia(doc as unknown as IntellectualPropertyRecord) : null;
     } catch (err) {
-      console.warn('[ServerDataService] getContactMessages error:', err instanceof Error ? err.name : 'UnknownError');
-      return [];
+      console.warn('[ServerDataService] getIPRecordBySlug fallback:', err instanceof Error ? err.name : 'UnknownError');
+      const found = INITIAL_IP_RECORDS.find((r) => r.slug === slug);
+      return found ? sanitizeIPMedia(found) : null;
     }
   },
 };

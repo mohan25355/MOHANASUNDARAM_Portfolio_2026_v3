@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Inter, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
+import { getSiteUrl } from '@/lib/seo/siteUrl';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -14,26 +15,57 @@ const jetbrainsMono = JetBrains_Mono({
   display: 'swap',
 });
 
+const siteUrl = getSiteUrl();
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://mohanasundaram.site'),
+  metadataBase: new URL(siteUrl),
   title: {
-    default: 'MOHANASUNDARAM B — Computer Science Engineer & Product Builder',
-    template: '%s | MOHANASUNDARAM B',
+    default: 'Mohanasundaram B — Software Engineer, AI & Full-Stack Developer',
+    template: '%s | Mohanasundaram B',
   },
   description:
-    'Official personal portfolio and identity platform of Mohanasundaram B. B.E. CSE Student at Mailam Engineering College, Full-Stack Developer, AI/ML explorer, and Patent Author.',
+    'Official portfolio of Mohanasundaram B — Software Engineer, AI Developer, and Full-Stack Developer from Tamil Nadu, India. Projects in computer vision, web engineering, Indian Patent Application 202541061145 A, and Registered Design 466085-001.',
   keywords: [
-    'Mohanasundaram B',
     'Mohanasundaram',
-    'Computer Science Engineer',
-    'Mailam Engineering College',
-    'Full Stack Developer',
-    'AI ML Explorer',
+    'Mohanasundaram B',
+    'Mohanasundaram Software Engineer',
+    'Mohanasundaram AI Developer',
+    'Mohanasundaram Full Stack Developer',
+    'Mohanasundaram Portfolio',
+    'Mohanasundaram Projects',
+    'Mohanasundaram Patents',
     'EcoVision AI',
-    'Tamil Nadu Developer',
+    'Mailam Engineering College',
   ],
-  authors: [{ name: 'Mohanasundaram B' }],
+  authors: [{ name: 'Mohanasundaram B', url: siteUrl }],
   creator: 'Mohanasundaram B',
+  alternates: {
+    canonical: '/',
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'en_US',
+    url: siteUrl,
+    siteName: 'Mohanasundaram B Portfolio',
+    title: 'Mohanasundaram B — Software Engineer, AI & Full-Stack Developer',
+    description:
+      'Portfolio of Mohanasundaram B showcasing full-stack web applications, AI & computer vision systems, hackathon awards, and registered intellectual property.',
+    images: [
+      {
+        url: `${siteUrl}/images/profile-photo.jpg`,
+        width: 800,
+        height: 800,
+        alt: 'Mohanasundaram B portrait photo',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Mohanasundaram B — Software Engineer, AI & Full-Stack Developer',
+    description:
+      'Full-stack web applications, CNN computer vision projects, national hackathon awards, and published patent application by Mohanasundaram B.',
+    images: [`${siteUrl}/images/profile-photo.jpg`],
+  },
   robots: {
     index: true,
     follow: true,

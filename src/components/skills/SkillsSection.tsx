@@ -49,15 +49,32 @@ export const SkillsSection: React.FC<SkillsSectionProps> = ({ categories }) => {
               </div>
 
               {/* Skills Tags List */}
-              <div className="md:col-span-8 flex flex-wrap gap-2.5">
-                {cat.skills.map((skill) => (
-                  <span
-                    key={skill}
-                    className="px-3.5 py-1.5 bg-white border border-black/10 rounded-md text-xs font-mono font-medium text-neutral-800 shadow-2xs hover:border-black hover:text-black transition-all duration-150"
-                  >
-                    {skill}
-                  </span>
-                ))}
+              <div className="md:col-span-8 space-y-3">
+                <div className="flex flex-wrap gap-2.5">
+                  {(cat.workingSkills || cat.skills || []).map((skill) => (
+                    <span
+                      key={skill}
+                      className="px-3.5 py-1.5 bg-white border border-black/15 rounded-md text-xs font-mono font-medium text-neutral-800 shadow-2xs hover:border-black hover:text-black transition-all duration-150"
+                    >
+                      {skill}
+                    </span>
+                  ))}
+                </div>
+                {cat.learningSkills && cat.learningSkills.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-neutral-500 mr-1">
+                      Currently Learning:
+                    </span>
+                    {cat.learningSkills.map((skill) => (
+                      <span
+                        key={skill}
+                        className="px-3 py-1 bg-transparent border border-dashed border-black/30 rounded-md text-xs font-mono text-neutral-700"
+                      >
+                        {skill}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             </motion.div>
           ))}

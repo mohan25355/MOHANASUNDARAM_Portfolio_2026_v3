@@ -1,20 +1,25 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { Award, BookOpen, MapPin, GraduationCap, Building2 } from 'lucide-react';
-import { Profile } from '@/types';
+import { GraduationCap, Building2, HelpCircle } from 'lucide-react';
+import {
+  Profile,
+} from '@/types';
+import type { AboutFaqItem } from '@/lib/seo/aboutFaq';
 
 interface AboutSectionProps {
   profile: Profile;
+  faqItems?: AboutFaqItem[];
 }
 
-export const AboutSection: React.FC<AboutSectionProps> = ({ profile }) => {
+export const AboutSection: React.FC<AboutSectionProps> = ({ profile, faqItems = [] }) => {
   return (
     <section className="py-24 bg-white">
       <div className="max-w-7xl mx-auto px-6 md:px-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
-          {/* LEFT COLUMN: Lifestyle / Technical Media Frame */}
+          {/* LEFT COLUMN: Portrait & Credentials */}
           <motion.div
             initial={{ opacity: 0, x: -24 }}
             whileInView={{ opacity: 1, x: 0 }}
@@ -26,21 +31,11 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ profile }) => {
               {profile.lifestyleImageUrl ? (
                 <img
                   src={profile.lifestyleImageUrl}
-                  alt={profile.name}
+                  alt={`${profile.name} — Software Engineer & AI Developer`}
                   className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                 />
               ) : (
-                /* High-End Editorial Graphic Placeholder */
                 <div className="w-full h-full bg-gradient-to-br from-neutral-50 via-neutral-100 to-neutral-200 p-8 flex flex-col justify-between relative">
-                  <div className="absolute inset-0 opacity-40 editorial-grid pointer-events-none" />
-
-                  <div className="relative z-10 flex items-center justify-between">
-                    <span className="text-xs font-mono font-bold tracking-widest text-neutral-400 uppercase">
-                      PERSPECTIVE
-                    </span>
-                    <span className="w-2 h-2 rounded-full bg-black" />
-                  </div>
-
                   <div className="relative z-10 my-auto py-8">
                     <span className="text-5xl font-mono font-extrabold text-neutral-900 block mb-2">
                       {profile.cgpa}
@@ -48,14 +43,6 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ profile }) => {
                     <p className="text-xs font-mono uppercase tracking-wider text-neutral-600 font-semibold">
                       Academic CGPA
                     </p>
-                    <p className="text-xs text-neutral-500 mt-1">
-                      {profile.degree}
-                    </p>
-                  </div>
-
-                  <div className="relative z-10 pt-6 border-t border-black/10 flex items-center justify-between text-xs font-mono text-neutral-600">
-                    <span>{profile.college}</span>
-                    <span>Class of {profile.graduationYear}</span>
                   </div>
                 </div>
               )}
@@ -69,7 +56,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ profile }) => {
                   <span className="text-[10px] font-mono text-neutral-500 uppercase tracking-wider block">
                     Degree
                   </span>
-                  <span className="text-xs font-bold text-neutral-900">B.E. CSE</span>
+                  <span className="text-xs font-bold text-neutral-900">B.E. CSE ({profile.graduationYear})</span>
                 </div>
               </div>
 
@@ -77,15 +64,15 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ profile }) => {
                 <Building2 className="w-5 h-5 text-neutral-800 shrink-0" />
                 <div>
                   <span className="text-[10px] font-mono text-neutral-500 uppercase tracking-wider block">
-                    Founder
+                    Internship
                   </span>
-                  <span className="text-xs font-bold text-neutral-900">Eagles Eye</span>
+                  <span className="text-xs font-bold text-neutral-900">{profile.internship}</span>
                 </div>
               </div>
             </div>
           </motion.div>
 
-          {/* RIGHT COLUMN: Editorial Narrative & Detail Blocks */}
+          {/* RIGHT COLUMN: Factual Biography & Credentials Matrix */}
           <motion.div
             initial={{ opacity: 0, x: 24 }}
             whileInView={{ opacity: 1, x: 0 }}
@@ -94,12 +81,16 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ profile }) => {
             className="lg:col-span-7 flex flex-col"
           >
             <span className="text-xs font-mono uppercase tracking-widest text-neutral-500 mb-2">
-              02 / BACKGROUND
+              BIOGRAPHY &amp; PROFILE SUMMARY
             </span>
 
-            <h2 className="text-3xl md:text-5xl font-extrabold tracking-tight text-neutral-950 mb-8">
-              About Me
-            </h2>
+            <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight text-neutral-950 mb-4">
+              {profile.name}
+            </h1>
+
+            <p className="text-sm font-mono font-semibold text-neutral-600 mb-6">
+              {profile.tagline}
+            </p>
 
             {/* Narrative Paragraphs */}
             <div className="space-y-4 text-base md:text-lg text-neutral-700 leading-relaxed mb-10">
@@ -108,29 +99,25 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ profile }) => {
               ))}
             </div>
 
-            {/* Information Matrix Dividers (No cards, pure typography & line grid) */}
+            {/* Key Credentials Matrix */}
             <div className="pt-8 border-t border-black/10">
-              <h3 className="text-xs font-mono font-bold uppercase tracking-widest text-neutral-400 mb-6">
-                Key Credentials &amp; Info
-              </h3>
+              <h2 className="text-xs font-mono font-bold uppercase tracking-widest text-neutral-500 mb-6">
+                Factual Credentials &amp; Links
+              </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-6 gap-x-8">
                 <div className="pb-4 border-b border-black/5">
                   <span className="text-xs font-mono text-neutral-500 uppercase tracking-wider block mb-1">
                     Degree &amp; Major
                   </span>
-                  <span className="text-base font-semibold text-neutral-950">
-                    {profile.degree}
-                  </span>
+                  <span className="text-base font-semibold text-neutral-950">{profile.degree}</span>
                 </div>
 
                 <div className="pb-4 border-b border-black/5">
                   <span className="text-xs font-mono text-neutral-500 uppercase tracking-wider block mb-1">
                     Institution
                   </span>
-                  <span className="text-base font-semibold text-neutral-950">
-                    {profile.college}
-                  </span>
+                  <span className="text-base font-semibold text-neutral-950">{profile.college}</span>
                 </div>
 
                 <div className="pb-4 border-b border-black/5">
@@ -146,31 +133,40 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ profile }) => {
                   <span className="text-xs font-mono text-neutral-500 uppercase tracking-wider block mb-1">
                     Primary Location
                   </span>
-                  <span className="text-base font-semibold text-neutral-950">
-                    {profile.location}
-                  </span>
+                  <span className="text-base font-semibold text-neutral-950">{profile.location}</span>
                 </div>
               </div>
             </div>
 
-            {/* LET'S CONNECT CALLOUT */}
+            {/* Internal Links & Social Connect */}
             <div className="mt-8 pt-6 border-t border-black/10 flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <span className="text-[10px] font-mono text-neutral-400 uppercase tracking-widest block">
-                  NETWORK &amp; COLLABORATION
-                </span>
-                <span className="text-sm font-bold text-neutral-950">
-                  Interested in building together?
-                </span>
+              <div className="flex flex-wrap gap-2">
+                <Link
+                  href="/projects"
+                  className="px-3.5 py-1.5 bg-black text-white rounded text-xs font-mono font-semibold hover:bg-neutral-800 transition-colors"
+                >
+                  Explore Projects →
+                </Link>
+                <Link
+                  href="/achievements"
+                  className="px-3.5 py-1.5 bg-[#F7F7F5] border border-black/15 rounded text-xs font-mono font-semibold text-neutral-900 hover:border-black transition-colors"
+                >
+                  Awards &amp; IP →
+                </Link>
+                <Link
+                  href="/contact"
+                  className="px-3.5 py-1.5 bg-[#F7F7F5] border border-black/15 rounded text-xs font-mono font-semibold text-neutral-900 hover:border-black transition-colors"
+                >
+                  Contact →
+                </Link>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
                 <a
                   href={profile.contact.socials.linkedin}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label="Visit Mohanasundaram B on LinkedIn"
-                  className="px-3.5 py-1.5 bg-[#F7F7F5] border border-black/10 rounded text-xs font-mono font-semibold text-neutral-900 hover:border-black transition-colors"
+                  className="px-3 py-1.5 bg-[#F7F7F5] border border-black/10 rounded text-xs font-mono font-semibold text-neutral-900 hover:border-black transition-colors"
                 >
                   LinkedIn ↗
                 </a>
@@ -178,24 +174,38 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ profile }) => {
                   href={profile.contact.socials.github}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label="Visit Mohanasundaram B on GitHub"
-                  className="px-3.5 py-1.5 bg-[#F7F7F5] border border-black/10 rounded text-xs font-mono font-semibold text-neutral-900 hover:border-black transition-colors"
+                  className="px-3 py-1.5 bg-[#F7F7F5] border border-black/10 rounded text-xs font-mono font-semibold text-neutral-900 hover:border-black transition-colors"
                 >
                   GitHub ↗
-                </a>
-                <a
-                  href={profile.contact.socials.instagram}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Visit Mohanasundaram B on Instagram"
-                  className="px-3.5 py-1.5 bg-[#F7F7F5] border border-black/10 rounded text-xs font-mono font-semibold text-neutral-900 hover:border-black transition-colors"
-                >
-                  Instagram ↗
                 </a>
               </div>
             </div>
           </motion.div>
         </div>
+
+        {/* AEO DEDICATED FACTUAL Q&A SECTION */}
+        {faqItems.length > 0 && (
+          <div className="mt-20 pt-14 border-t border-black/10">
+            <div className="max-w-3xl mb-10">
+              <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-widest text-neutral-500 mb-2">
+                <HelpCircle className="w-4 h-4 text-black" />
+                <span>QUICK REFERENCE Q&amp;A</span>
+              </span>
+              <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-neutral-950">
+                Frequently Asked Questions
+              </h2>
+            </div>
+
+            <dl className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {faqItems.map((item) => (
+                <div key={item.question} className="p-6 bg-[#F7F7F5] rounded-xl border border-black/10">
+                  <dt className="text-base font-bold text-neutral-950 mb-2">{item.question}</dt>
+                  <dd className="text-sm text-neutral-700 leading-relaxed">{item.answer}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
       </div>
     </section>
   );

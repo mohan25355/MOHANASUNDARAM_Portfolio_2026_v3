@@ -60,6 +60,7 @@ export interface Project {
   liveDemoUrl?: string;
   githubUrl?: string;
   caseStudyUrl?: string;
+  fullDescription?: string;
   problem: string;
   idea: string;
   solution: string;
@@ -79,6 +80,8 @@ export interface Project {
   homepageImageAlt?: string;
   homepageBadge?: string;
   homepageCtaLabel?: string;
+  seoTitle?: string;
+  seoDescription?: string;
   published: boolean;
   sortOrder: number;
 }
@@ -144,6 +147,8 @@ export interface SkillCategory {
   number: string; // e.g. "01"
   categoryName: string; // FRONTEND, BACKEND, etc.
   skills: string[];
+  workingSkills?: string[];
+  learningSkills?: string[];
 }
 
 export interface ExperienceItem {
@@ -175,16 +180,6 @@ export interface SocialLink {
   url: string;
   visible: boolean;
   sortOrder: number;
-}
-
-export interface ContactMessage {
-  id: string;
-  name: string;
-  email: string;
-  subject: string;
-  message: string;
-  createdAt: string;
-  read: boolean;
 }
 
 export interface SiteSettings {
@@ -219,8 +214,11 @@ export interface IntellectualPropertyRecord {
   relatedProjectId?: string;
   relatedAchievementIds?: string[];
   documentUrl?: string;
+  documentFileId?: string;
   coverImageUrl?: string;
+  coverImageFileId?: string;
   coverImageStoragePath?: string;
+  coverImageAlt?: string;
   statusLabel: string;
   featured: boolean;
   sortOrder: number;

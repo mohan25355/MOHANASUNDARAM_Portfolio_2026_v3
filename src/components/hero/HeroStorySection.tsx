@@ -71,8 +71,8 @@ export const HeroStorySection: React.FC<HeroStorySectionProps> = ({
               Mohanasundaram B.
             </h1>
 
-            <p className="text-lg md:text-xl font-mono font-semibold text-neutral-800 mb-6 tracking-tight">
-              Computer Science Engineer <span className="text-neutral-400">•</span> Developer <span className="text-neutral-400">•</span> Product Builder
+            <p className="text-base sm:text-lg md:text-xl font-mono font-semibold text-neutral-800 mb-6 tracking-tight">
+              Software Engineer <span className="text-neutral-400">•</span> AI Developer <span className="text-neutral-400">•</span> Full-Stack Builder
             </p>
 
             {/* Core Statement Quote */}
@@ -82,8 +82,8 @@ export const HeroStorySection: React.FC<HeroStorySectionProps> = ({
               </p>
             </div>
 
-            <p className="text-base text-neutral-600 max-w-xl leading-relaxed mb-8">
-              I explore software engineering, intelligent vision systems and digital products by turning ideas into functional software, hackathon prototypes and real-world solutions.
+            <p className="text-base text-neutral-700 max-w-xl leading-relaxed mb-8">
+              I engineer full-stack web platforms, computer vision systems, and practical AI applications—turning ideas into working products tested in national hackathons and formal intellectual property filings.
             </p>
 
             {/* Action Buttons */}

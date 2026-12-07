@@ -3,13 +3,15 @@ import { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { serverDataService } from '@/lib/services/serverDataService';
+import { Navbar } from '@/components/navigation/Navbar';
+import { Footer } from '@/components/navigation/Footer';
+import { ArrowLeft, ExternalLink, BookOpen, Layers } from 'lucide-react';
+import { SafeMediaImage } from '@/components/ui/SafeMediaImage';
+import { resolveAchievementImage } from '@/lib/utils/mediaResolver';
+import { getSiteUrl } from '@/lib/seo/siteUrl';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
-import { Navbar } from '@/components/navigation/Navbar';
-import { Footer } from '@/components/navigation/Footer';
-import { ArrowLeft, ExternalLink, Trophy, FileCheck, Award, BookOpen, Layers } from 'lucide-react';
-import { ImagePlaceholder } from '@/components/ui/ImagePlaceholder';
 
 interface AchievementDetailPageProps {
   params: {
@@ -21,9 +23,24 @@ export async function generateMetadata({ params }: AchievementDetailPageProps): 
   const achievement = await serverDataService.getAchievementBySlug(params.slug);
   if (!achievement || achievement.published === false) return { title: 'Achievement Not Found' };
 
+  const siteUrl = getSiteUrl();
+  const canonicalUrl = `${siteUrl}/achievements/${achievement.slug}`;
+
   return {
-    title: `${achievement.title} — Story & Credential | MOHANASUNDARAM B`,
+    title: `${achievement.title} (${achievement.organizer})`,
     description: achievement.eventMemory,
+    alternates: { canonical: canonicalUrl },
+    openGraph: {
+      title: `${achievement.title} | Mohanasundaram B`,
+      description: achievement.eventMemory,
+      url: canonicalUrl,
+      type: 'article',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: achievement.title,
+      description: achievement.eventMemory,
+    },
   };
 }
 
@@ -31,31 +48,64 @@ export default async function AchievementDetailPage({ params }: AchievementDetai
   const achievement = await serverDataService.getAchievementBySlug(params.slug);
   if (!achievement || achievement.published === false) notFound();
 
-  const profile = await serverDataService.getProfile();
-  const socialLinks = await serverDataService.getSocialLinks(true);
+  const [profile, socialLinks, projects] = await Promise.all([
+    serverDataService.getProfile(),
+    serverDataService.getSocialLinks(true),
+    serverDataService.getProjects(false),
+  ]);
 
-  // Associated project if exists
-  let associatedProject = null;
   const targetProjectId = achievement.relatedProjectId || achievement.associatedProjectId;
-  if (targetProjectId) {
-    const projects = await serverDataService.getProjects(false);
-    associatedProject = projects.find((p) => p.id === targetProjectId) || null;
-  }
+  const associatedProject = targetProjectId
+    ? projects.find((p) => p.id === targetProjectId) || null
+    : null;
 
-  const coverUrl = achievement.coverImageUrl || achievement.coverImage;
+  const coverUrl = resolveAchievementImage(achievement);
+  const siteUrl = getSiteUrl();
+  const pageUrl = `${siteUrl}/achievements/${achievement.slug}`;
+
+  const breadcrumbSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
+      { '@type': 'ListItem', position: 2, name: 'Achievements & IP', item: `${siteUrl}/achievements` },
+      { '@type': 'ListItem', position: 3, name: achievement.title, item: pageUrl },
+    ],
+  };
+
+  const articleSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: achievement.title,
+    description: achievement.eventMemory,
+    url: pageUrl,
+    author: {
+      '@type': 'Person',
+      name: profile.name,
+      url: siteUrl,
+    },
+  };
 
   return (
     <div className="min-h-screen bg-white text-neutral-900">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }}
+      />
+
       <Navbar resumeUrl={profile.resumeUrl} />
 
       <main className="pt-32 pb-24 max-w-4xl mx-auto px-6 md:px-12">
-        {/* Back Link */}
         <Link
-          href="/#chapter-05"
-          className="inline-flex items-center gap-2 text-xs font-mono font-semibold uppercase text-neutral-500 hover:text-black mb-8 transition-colors"
+          href="/achievements"
+          className="inline-flex items-center gap-2 text-xs font-mono font-semibold uppercase text-neutral-600 hover:text-black mb-8 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
-          Back to Competitions &amp; Milestones
+          Back to Achievements &amp; Intellectual Property
         </Link>
 
         {/* Achievement Header */}
@@ -67,24 +117,21 @@ export default async function AchievementDetailPage({ params }: AchievementDetai
             <span className="px-3 py-1 bg-amber-100 text-amber-900 border border-amber-300 text-xs font-mono font-bold rounded-full">
               {achievement.result}
             </span>
-            <span className="text-xs font-mono text-neutral-400">
-              {achievement.date}
-            </span>
+            <span className="text-xs font-mono text-neutral-500">{achievement.date}</span>
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-neutral-950 mb-4">
             {achievement.title}
           </h1>
 
-          <p className="text-sm font-mono text-neutral-500 mb-6">
+          <p className="text-sm font-mono text-neutral-600 mb-6">
             Organized by {achievement.organizer} {achievement.location ? `• ${achievement.location}` : ''}
           </p>
 
-          {/* Verification Credentials & Certificate View */}
           <div className="flex flex-wrap items-center gap-4 pt-4 border-t border-black/10">
             {achievement.patentNumber && (
               <div className="px-3.5 py-1.5 bg-[#F7F7F5] border border-black/15 rounded text-xs font-mono font-bold text-neutral-900">
-                Patent Publication No: {achievement.patentNumber}
+                Patent Application No: {achievement.patentNumber}
               </div>
             )}
             {achievement.credentialId && (
@@ -119,24 +166,17 @@ export default async function AchievementDetailPage({ params }: AchievementDetai
 
         {/* Certificate / Event Image */}
         <div className="mb-12 rounded-xl overflow-hidden shadow-xs relative aspect-[16/9] bg-neutral-900 border border-black/15">
-          {coverUrl ? (
-            <img
-              src={coverUrl}
-              alt={achievement.title}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <ImagePlaceholder
-              title={achievement.title}
-              category={achievement.category}
-              aspectRatio="aspect-[16/9]"
-            />
-          )}
+          <SafeMediaImage
+            src={coverUrl}
+            alt={achievement.coverImageAlt || `${achievement.title} by Mohanasundaram B`}
+            title={achievement.title}
+            category={achievement.category}
+            aspectRatio="aspect-[16/9]"
+            priority
+          />
         </div>
 
-        {/* Story Narrative Sections */}
         <div className="space-y-12">
-          {/* PERSONAL EVENT MEMORY */}
           <section className="p-8 bg-[#F7F7F5] rounded-xl border border-black/5">
             <h2 className="text-xs font-mono font-bold uppercase tracking-widest text-neutral-500 mb-3 flex items-center gap-2">
               <BookOpen className="w-4 h-4 text-black" />
@@ -147,7 +187,6 @@ export default async function AchievementDetailPage({ params }: AchievementDetai
             </p>
           </section>
 
-          {/* CHALLENGE & SOLUTION */}
           {(achievement.challengeNarrative || achievement.whatWeBuilt) && (
             <section className="grid grid-cols-1 md:grid-cols-2 gap-8">
               {achievement.challengeNarrative && (
@@ -174,35 +213,35 @@ export default async function AchievementDetailPage({ params }: AchievementDetai
             </section>
           )}
 
-          {/* MY CONTRIBUTION & LEARNINGS */}
-          <section className="grid grid-cols-1 md:grid-cols-2 gap-8 border-t border-black/10 pt-8">
-            {achievement.myContribution && (
-              <div>
-                <h3 className="text-base font-bold text-neutral-950 mb-2">
-                  My Specific Contribution
-                </h3>
-                <p className="text-sm text-neutral-700 leading-relaxed">
-                  {achievement.myContribution}
-                </p>
-              </div>
-            )}
+          {(achievement.myContribution || achievement.learnings) && (
+            <section className="grid grid-cols-1 md:grid-cols-2 gap-8 border-t border-black/10 pt-8">
+              {achievement.myContribution && (
+                <div>
+                  <h3 className="text-base font-bold text-neutral-950 mb-2">
+                    My Specific Contribution
+                  </h3>
+                  <p className="text-sm text-neutral-700 leading-relaxed">
+                    {achievement.myContribution}
+                  </p>
+                </div>
+              )}
 
-            {achievement.learnings && (
-              <div>
-                <h3 className="text-base font-bold text-neutral-950 mb-2">
-                  Key Learnings &amp; Takeaways
-                </h3>
-                <p className="text-sm text-neutral-700 leading-relaxed">
-                  {achievement.learnings}
-                </p>
-              </div>
-            )}
-          </section>
+              {achievement.learnings && (
+                <div>
+                  <h3 className="text-base font-bold text-neutral-950 mb-2">
+                    Key Learnings &amp; Takeaways
+                  </h3>
+                  <p className="text-sm text-neutral-700 leading-relaxed">
+                    {achievement.learnings}
+                  </p>
+                </div>
+              )}
+            </section>
+          )}
 
-          {/* LINKED PROJECT */}
           {associatedProject && (
             <section className="border-t border-black/10 pt-8">
-              <h3 className="text-xs font-mono font-bold uppercase tracking-widest text-neutral-400 mb-4 flex items-center gap-2">
+              <h3 className="text-xs font-mono font-bold uppercase tracking-widest text-neutral-500 mb-4 flex items-center gap-2">
                 <Layers className="w-4 h-4 text-black" />
                 <span>Related Portfolio Project</span>
               </h3>

@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { Award, ArrowUpRight, Trophy, FileCheck } from 'lucide-react';
 import { Achievement } from '@/types';
-import { ImagePlaceholder } from '@/components/ui/ImagePlaceholder';
+import { SafeMediaImage } from '@/components/ui/SafeMediaImage';
+import { resolveAchievementImage } from '@/lib/utils/mediaResolver';
 
 interface AchievementsSectionProps {
   achievements: Achievement[];
@@ -41,25 +42,29 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
 
         {/* Achievements Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {featured.map((item, idx) => (
-            <motion.div
-              key={item.id}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: idx * 0.1 }}
-            >
-              <Link
-                href={`/achievements/${item.slug}`}
-                className="group flex flex-col h-full bg-white rounded-xl overflow-hidden editorial-border hover:border-black/30 transition-all duration-300 hover:-translate-y-1 shadow-2xs hover:shadow-md"
+          {featured.map((item, idx) => {
+            const imageUrl = resolveAchievementImage(item);
+            return (
+              <motion.div
+                key={item.id}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5, delay: idx * 0.1 }}
               >
-                {/* Visual Header / Image Placeholder */}
-                <div className="relative w-full aspect-[16/10] overflow-hidden bg-neutral-100 border-b border-black/5">
-                  <ImagePlaceholder
-                    title={item.title}
-                    category={item.category}
-                    aspectRatio="aspect-[16/10]"
-                  />
+                <Link
+                  href={`/achievements/${item.slug}`}
+                  className="group flex flex-col h-full bg-white rounded-xl overflow-hidden editorial-border hover:border-black/30 transition-all duration-300 hover:-translate-y-1 shadow-2xs hover:shadow-md"
+                >
+                  {/* Visual Header */}
+                  <div className="relative w-full aspect-[16/10] overflow-hidden bg-neutral-100 border-b border-black/5">
+                    <SafeMediaImage
+                      src={imageUrl}
+                      alt={item.coverImageAlt || item.title}
+                      title={item.title}
+                      category={item.category}
+                      aspectRatio="aspect-[16/10]"
+                    />
                   <div className="absolute top-3 left-3 z-10 flex items-center gap-2">
                     <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-black text-white rounded-full text-[10px] font-mono font-bold tracking-wide uppercase">
                       {item.category === 'Patents' ? (
@@ -96,7 +101,8 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
                 </div>
               </Link>
             </motion.div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </section>

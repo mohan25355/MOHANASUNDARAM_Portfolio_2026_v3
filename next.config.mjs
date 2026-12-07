@@ -42,6 +42,35 @@ const nextConfig = {
       },
     ],
   },
+  async redirects() {
+    return [
+      {
+        source: '/certificates',
+        destination: '/achievements',
+        permanent: true,
+      },
+      {
+        source: '/certificates/:slug*',
+        destination: '/achievements/:slug*',
+        permanent: true,
+      },
+      {
+        source: '/patents',
+        destination: '/achievements#intellectual-property',
+        permanent: true,
+      },
+      {
+        source: '/work',
+        destination: '/projects',
+        permanent: true,
+      },
+      {
+        source: '/portfolio',
+        destination: '/projects',
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     const commonSecurityHeaders = [
       { key: 'X-Frame-Options', value: 'DENY' },

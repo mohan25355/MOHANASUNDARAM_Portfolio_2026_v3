@@ -48,12 +48,17 @@ export async function POST(request: Request) {
       return noStoreJson({ error: 'Valid project title and URL slug (lowercase letters, numbers, hyphens) are required' }, { status: 400 });
     }
 
+    const gallery = Array.isArray(projectData.gallery)
+      ? projectData.gallery.map((g: unknown) => sanitizeString(g, 500)).filter(Boolean)
+      : [];
+
     if (
       !isSafeHttpOrRelativeUrl(projectData.liveDemoUrl) ||
       !isSafeHttpOrRelativeUrl(projectData.githubUrl) ||
       !isSafeHttpOrRelativeUrl(projectData.caseStudyUrl) ||
       !isSafeHttpOrRelativeUrl(projectData.coverImageUrl) ||
-      !isSafeHttpOrRelativeUrl(projectData.coverImage)
+      !isSafeHttpOrRelativeUrl(projectData.coverImage) ||
+      !gallery.every((url: string) => isSafeHttpOrRelativeUrl(url))
     ) {
       return noStoreJson({ error: 'Invalid URL in project fields' }, { status: 400 });
     }
@@ -74,6 +79,10 @@ export async function POST(request: Request) {
       id: projectData.id,
       title,
       slug,
+      gallery,
+      fullDescription: sanitizeString(projectData.fullDescription, 6000) || undefined,
+      seoTitle: sanitizeString(projectData.seoTitle, 160) || undefined,
+      seoDescription: sanitizeString(projectData.seoDescription, 320) || undefined,
       createdAt: existing?.createdAt || cleanInput.createdAt || now,
       updatedAt: now,
       publishedAt: projectData.published ? existing?.publishedAt || cleanInput.publishedAt || now : null,
@@ -82,8 +91,10 @@ export async function POST(request: Request) {
     await col.updateOne({ id: updated.id }, { $set: updated }, { upsert: true });
 
     revalidatePath('/');
+    revalidatePath('/about');
     revalidatePath('/projects');
     revalidatePath(`/projects/${updated.slug}`);
+    revalidatePath('/llms.txt');
     revalidatePath('/sitemap.xml');
 
     return noStoreJson({ success: true, project: updated });

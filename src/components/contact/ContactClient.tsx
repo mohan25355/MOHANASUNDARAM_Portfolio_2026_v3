@@ -166,24 +166,10 @@ export const ContactClient: React.FC<ContactClientProps> = ({
     };
 
     try {
-      // Never report success if EmailJS fails; persist to MongoDB best-effort in parallel
-      const dbPromise = fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: cleanName,
-          email: cleanEmail,
-          subject: cleanSubject,
-          message: cleanMessage,
-          website: honeypot,
-        }),
-      }).catch(() => null);
-
+      // Never report success if EmailJS fails
       const emailResult = await emailjs.send(serviceId, templateId, templateParams, {
         publicKey,
       });
-
-      await dbPromise;
 
       if (emailResult && emailResult.status >= 200 && emailResult.status < 300) {
         lastSubmittedAtRef.current = Date.now();

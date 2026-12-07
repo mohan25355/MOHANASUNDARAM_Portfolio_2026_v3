@@ -26,7 +26,6 @@ export const COLLECTIONS = {
   SKILLS: 'skills',
   TESTIMONIALS: 'testimonials',
   SOCIAL_LINKS: 'social_links',
-  CONTACT_MESSAGES: 'contact_messages',
   SCHEMA_MIGRATIONS: 'schema_migrations',
 } as const;
 
@@ -98,11 +97,6 @@ export async function ensureMongoIndexes(db: Db): Promise<void> {
     // Social Links
     safeCreateIndex(db.collection(COLLECTIONS.SOCIAL_LINKS), { id: 1 }, { unique: true }),
     safeCreateIndex(db.collection(COLLECTIONS.SOCIAL_LINKS), { visible: 1, sortOrder: 1 }),
-
-    // Contact Messages
-    safeCreateIndex(db.collection(COLLECTIONS.CONTACT_MESSAGES), { id: 1 }, { unique: true }),
-    safeCreateIndex(db.collection(COLLECTIONS.CONTACT_MESSAGES), { createdAt: -1 }),
-    safeCreateIndex(db.collection(COLLECTIONS.CONTACT_MESSAGES), { read: 1, createdAt: -1 }),
 
     // Schema Migrations
     safeCreateIndex(db.collection(COLLECTIONS.SCHEMA_MIGRATIONS), { version: 1 }, { unique: true }),

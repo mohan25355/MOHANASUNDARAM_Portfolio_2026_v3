@@ -20,6 +20,7 @@ export const StickyProjectShowcase: React.FC<StickyProjectShowcaseProps> = ({
   sectionConfig,
 }) => {
   const [activeIdx, setActiveIdx] = useState(0);
+  const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
 
   // Filter projects for homepage display and sort by homepageOrder
   const featured = projects
@@ -136,7 +137,7 @@ export const StickyProjectShowcase: React.FC<StickyProjectShowcaseProps> = ({
               className="bg-white rounded-2xl overflow-hidden border border-black/15 shadow-xl p-4 flex flex-col"
             >
               <div className="relative w-full aspect-[16/10] overflow-hidden rounded-xl bg-neutral-900 mb-6 group">
-                {activeImageUrl ? (
+                {activeImageUrl && !brokenImages[currentActive.id] ? (
                   <>
                     <Image
                       src={activeImageUrl}
@@ -144,6 +145,9 @@ export const StickyProjectShowcase: React.FC<StickyProjectShowcaseProps> = ({
                       fill
                       unoptimized={Boolean(activeImageUrl.startsWith('/api/'))}
                       sizes="(max-width: 768px) 100vw, 50vw"
+                      onError={() =>
+                        setBrokenImages((prev) => ({ ...prev, [currentActive.id]: true }))
+                      }
                       className="object-cover object-center transition-transform duration-700 group-hover:scale-[1.025]"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
@@ -199,16 +203,23 @@ export const StickyProjectShowcase: React.FC<StickyProjectShowcaseProps> = ({
             const targetUrl = resolveContentUrl(proj);
             return (
               <div key={proj.id} className="bg-white rounded-xl border border-black/10 shadow-2xs overflow-hidden">
-                {imgUrl && (
+                {imgUrl && !brokenImages[proj.id] ? (
                   <div className="relative w-full aspect-[16/10] bg-neutral-900">
                     <Image
                       src={imgUrl}
                       alt={proj.title}
                       fill
                       unoptimized={Boolean(imgUrl.startsWith('/api/'))}
+                      onError={() => setBrokenImages((prev) => ({ ...prev, [proj.id]: true }))}
                       className="object-cover"
                     />
                   </div>
+                ) : (
+                  <ImagePlaceholder
+                    title={proj.homepageShortTitle || proj.title}
+                    category={proj.category}
+                    aspectRatio="aspect-[16/10]"
+                  />
                 )}
                 <div className="p-6">
                   <span className="text-xs font-mono font-bold text-neutral-400 block mb-1">0{idx + 1} / {proj.category}</span>

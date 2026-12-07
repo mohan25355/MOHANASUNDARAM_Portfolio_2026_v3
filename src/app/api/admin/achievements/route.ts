@@ -80,8 +80,10 @@ export async function POST(request: Request) {
     await col.updateOne({ id: updated.id }, { $set: updated }, { upsert: true });
 
     revalidatePath('/');
+    revalidatePath('/about');
     revalidatePath('/achievements');
     revalidatePath(`/achievements/${updated.slug}`);
+    revalidatePath('/llms.txt');
     revalidatePath('/sitemap.xml');
 
     return noStoreJson({ success: true, achievement: updated });

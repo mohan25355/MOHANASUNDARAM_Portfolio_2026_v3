@@ -36,9 +36,19 @@ export async function POST(request: Request) {
       return noStoreJson({ error: 'Category name is required' }, { status: 400 });
     }
 
-    const skills = Array.isArray((body as any).skills)
+    const rawWorking = Array.isArray((body as any).workingSkills)
+      ? (body as any).workingSkills.map((s: unknown) => sanitizeString(s, 80)).filter(Boolean)
+      : null;
+    const rawLearning = Array.isArray((body as any).learningSkills)
+      ? (body as any).learningSkills.map((s: unknown) => sanitizeString(s, 80)).filter(Boolean)
+      : null;
+    const rawSkills = Array.isArray((body as any).skills)
       ? (body as any).skills.map((s: unknown) => sanitizeString(s, 80)).filter(Boolean)
       : [];
+
+    const workingSkills = rawWorking !== null ? rawWorking : rawSkills;
+    const learningSkills = rawLearning !== null ? rawLearning : [];
+    const skills = Array.from(new Set([...workingSkills, ...learningSkills, ...rawSkills]));
 
     const col = await getReadyCollection(COLLECTIONS.SKILLS);
     const existing = await col.findOne({ id: (body as any).id });
@@ -49,6 +59,8 @@ export async function POST(request: Request) {
       number,
       categoryName,
       skills,
+      workingSkills,
+      learningSkills,
       createdAt: existing?.createdAt || now,
       updatedAt: now,
     };

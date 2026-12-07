@@ -16,32 +16,58 @@ import { TestimonialsSection } from '@/components/testimonials/TestimonialsSecti
 import { FutureEndingSection } from '@/components/story/FutureEndingSection';
 import { Footer } from '@/components/navigation/Footer';
 import { JsonLd } from '@/components/seo/JsonLd';
+import { getSiteUrl } from '@/lib/seo/siteUrl';
 
-export const revalidate = 3600;
+export const dynamic = 'force-dynamic';
+
+const siteUrl = getSiteUrl();
 
 export const metadata: Metadata = {
-  title: 'MOHANASUNDARAM B — The Journey of a Builder | Portfolio',
+  title: 'Mohanasundaram B — Software Engineer, AI & Full-Stack Developer',
   description:
-    'Interactive storytelling portfolio of Mohanasundaram B. B.E. Computer Science Engineer at Mailam Engineering College, Full-Stack Developer, AI/ML explorer, and Patent Author.',
+    'Official portfolio of Mohanasundaram B — Software Engineer, AI Developer, and Full-Stack Developer building Next.js web applications, CNN computer vision platforms, and practical technology solutions.',
+  alternates: {
+    canonical: siteUrl,
+  },
   openGraph: {
-    title: 'MOHANASUNDARAM B — The Journey of a Builder',
+    title: 'Mohanasundaram B — Software Engineer, AI & Full-Stack Developer',
     description:
-      'Explore the interactive journey of Mohanasundaram B through real software projects, hackathon wins, AI vision prototypes, and patent publication.',
+      'Explore software engineering projects, hackathon achievements, published Indian Patent Application 202541061145 A (EcoVision AI), and Registered Design 466085-001 by Mohanasundaram B.',
     type: 'website',
     locale: 'en_US',
+    url: siteUrl,
     siteName: 'Mohanasundaram B Portfolio',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Mohanasundaram B — Software Engineer, AI & Full-Stack Developer',
+    description:
+      'Software projects, computer vision prototypes, hackathon achievements, and intellectual property portfolio of Mohanasundaram B.',
   },
 };
 
 export default async function HomePage() {
-  const profile = await serverDataService.getProfile();
-  const projects = await serverDataService.getProjects(false);
-  const achievements = await serverDataService.getAchievements(false);
-  const homepageSections = await serverDataService.getHomepageSections();
-  const skills = await serverDataService.getSkillCategories();
-  const experience = await serverDataService.getExperience();
-  const testimonials = await serverDataService.getTestimonials(false);
-  const socialLinks = await serverDataService.getSocialLinks(true);
+  const [
+    profile,
+    projects,
+    achievements,
+    ipRecords,
+    homepageSections,
+    skills,
+    experience,
+    testimonials,
+    socialLinks,
+  ] = await Promise.all([
+    serverDataService.getProfile(),
+    serverDataService.getProjects(false),
+    serverDataService.getAchievements(false),
+    serverDataService.getIPRecords(true),
+    serverDataService.getHomepageSections(),
+    serverDataService.getSkillCategories(),
+    serverDataService.getExperience(),
+    serverDataService.getTestimonials(true),
+    serverDataService.getSocialLinks(true),
+  ]);
 
   const storyChapters = [
     { id: 'chapter-01', number: '01', title: 'Introduction' },
@@ -64,7 +90,13 @@ export default async function HomePage() {
   return (
     <div className="min-h-screen bg-white text-neutral-900 selection:bg-black selection:text-white relative">
       {/* Dynamic JSON-LD Structured Data */}
-      <JsonLd profile={profile} socialLinks={socialLinks} />
+      <JsonLd
+        profile={profile}
+        socialLinks={socialLinks}
+        projects={projects}
+        achievements={achievements}
+        ipRecords={ipRecords}
+      />
 
       {/* Global Navbar */}
       <Navbar resumeUrl={profile.resumeUrl} />
@@ -93,14 +125,14 @@ export default async function HomePage() {
       {/* CHAPTER 06: MILESTONES & JOURNEY TIMELINE */}
       <MilestoneJourneyTimeline experience={experience} />
 
-      {/* PATENT EDITORIAL MOMENT */}
-      <PatentMoment />
+      {/* INTELLECTUAL PROPERTY PORTFOLIO */}
+      <PatentMoment ipRecords={ipRecords} />
 
       {/* CHAPTER 07: WHO I AM TODAY */}
       <TodaySection profile={profile} />
 
-      {/* TESTIMONIALS VALIDATION */}
-      <TestimonialsSection testimonials={testimonials} />
+      {/* TESTIMONIALS VALIDATION (only verified non-placeholder) */}
+      <TestimonialsSection testimonials={testimonials.filter((t) => t.published !== false && !t.isPlaceholder)} />
 
       {/* CHAPTER 08: WHAT'S NEXT & FUTURE ENDING */}
       <FutureEndingSection socialLinks={socialLinks} email={profile.email} resumeUrl={profile.resumeUrl} />

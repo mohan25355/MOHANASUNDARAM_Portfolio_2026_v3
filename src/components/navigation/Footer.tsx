@@ -45,7 +45,7 @@ export const Footer: React.FC<FooterProps> = ({
             </Link>
 
             <p className="text-xs font-mono text-neutral-500 uppercase tracking-wider mb-4">
-              Engineer • Developer • Product Builder
+              Software Engineer • AI &amp; Full-Stack Developer
             </p>
 
             <p className="text-sm text-neutral-600 max-w-sm leading-relaxed">
