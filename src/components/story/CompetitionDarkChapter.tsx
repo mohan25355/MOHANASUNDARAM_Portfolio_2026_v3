@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
@@ -18,6 +18,8 @@ export const CompetitionDarkChapter: React.FC<CompetitionDarkChapterProps> = ({
   achievements,
   sectionConfig,
 }) => {
+  const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
+
   if (sectionConfig && sectionConfig.enabled === false) {
     return null;
   }
@@ -33,7 +35,11 @@ export const CompetitionDarkChapter: React.FC<CompetitionDarkChapterProps> = ({
   }
 
   return (
-    <section id="chapter-05" className="py-28 md:py-36 bg-[#080808] text-white relative overflow-hidden border-t border-white/10 select-none">
+    <section
+      id="chapter-05"
+      data-nav-theme="dark"
+      className="py-28 md:py-36 bg-[#080808] text-white relative overflow-hidden border-t border-white/10 select-none"
+    >
       {/* Subtle Background Radial Grid */}
       <div className="absolute inset-0 opacity-[0.1] bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:32px_32px] pointer-events-none" />
 
@@ -83,7 +89,7 @@ export const CompetitionDarkChapter: React.FC<CompetitionDarkChapterProps> = ({
                   className="group flex flex-col justify-between h-full bg-[#141414] border border-[#2A2A2A] rounded-xl overflow-hidden hover:border-white/40 transition-all duration-300 shadow-xl"
                 >
                   <div>
-                    {imageUrl && (
+                    {imageUrl && !brokenImages[item.id] && (
                       <div className="relative w-full aspect-[16/9] bg-neutral-900 overflow-hidden">
                         <Image
                           src={imageUrl}
@@ -91,6 +97,9 @@ export const CompetitionDarkChapter: React.FC<CompetitionDarkChapterProps> = ({
                           fill
                           unoptimized={Boolean(imageUrl.startsWith('/api/'))}
                           sizes="(max-width: 768px) 100vw, 33vw"
+                          onError={() =>
+                            setBrokenImages((prev) => ({ ...prev, [item.id]: true }))
+                          }
                           className="object-cover transition-transform duration-500 group-hover:scale-105"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-[#141414] via-transparent to-transparent" />

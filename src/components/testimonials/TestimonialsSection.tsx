@@ -23,7 +23,7 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({
   };
 
   return (
-    <section className="py-24 bg-[#080808] text-white relative overflow-hidden">
+    <section data-nav-theme="dark" className="py-24 bg-[#080808] text-white relative overflow-hidden">
       {/* Background Subtle Dark Grid */}
       <div className="absolute inset-0 opacity-[0.1] bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none" />
 

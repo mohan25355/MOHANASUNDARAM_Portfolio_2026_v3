@@ -1,44 +1,171 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 
 interface ScrollChapterTrackerProps {
   chapters: { id: string; number: string; title: string }[];
 }
 
+function parseColorLuminance(color: string): { isOpaque: boolean; isDark: boolean } {
+  const match = color.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+  if (!match) {
+    return { isOpaque: false, isDark: false };
+  }
+  const r = Number(match[1]);
+  const g = Number(match[2]);
+  const b = Number(match[3]);
+  const a = match[4] !== undefined ? Number(match[4]) : 1;
+  if (a < 0.35) {
+    return { isOpaque: false, isDark: false };
+  }
+  // Relative sRGB luminance heuristic (0 = pure black, 1 = pure white)
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return { isOpaque: true, isDark: luminance < 0.45 };
+}
+
+function detectDarkThemeAtPoint(x: number, y: number): boolean {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return false;
+  if (x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight) return false;
+
+  const elements = document.elementsFromPoint(x, y);
+  for (const el of elements) {
+    if (el.closest('[data-chapter-tracker="true"]')) {
+      continue;
+    }
+
+    const style = window.getComputedStyle(el);
+    if (style.pointerEvents === 'none' && style.backgroundColor === 'rgba(0, 0, 0, 0)') {
+      continue;
+    }
+
+    const { isOpaque, isDark } = parseColorLuminance(style.backgroundColor);
+    if (isOpaque) {
+      return isDark;
+    }
+
+    const declaredTheme = el.getAttribute('data-nav-theme');
+    if (declaredTheme === 'dark') return true;
+    if (declaredTheme === 'light') return false;
+  }
+
+  return false;
+}
+
 export const ScrollChapterTracker: React.FC<ScrollChapterTrackerProps> = ({ chapters }) => {
-  const [activeChapter, setActiveChapter] = useState('01');
+  const [activeChapter, setActiveChapter] = useState(chapters[0]?.number || '01');
+  const [darkByChapter, setDarkByChapter] = useState<Record<string, boolean>>({});
+  const trackerRef = useRef<HTMLDivElement | null>(null);
+  const itemRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const rafRef = useRef<number | null>(null);
 
-  useEffect(() => {
-    const handleScroll = () => {
-      const scrollPos = window.scrollY + window.innerHeight / 3;
+  const updateTrackerState = useCallback(() => {
+    if (typeof window === 'undefined') return;
 
-      for (let i = chapters.length - 1; i >= 0; i--) {
-        const element = document.getElementById(chapters[i].id);
-        if (element && element.offsetTop <= scrollPos) {
-          setActiveChapter(chapters[i].number);
-          break;
-        }
+    // 1. Determine active chapter reliably from viewport coordinates
+    const triggerY = window.innerHeight * 0.38;
+    let current = chapters[0]?.number || '01';
+    for (let i = 0; i < chapters.length; i++) {
+      const element = document.getElementById(chapters[i].id);
+      if (element && element.getBoundingClientRect().top <= triggerY) {
+        current = chapters[i].number;
       }
-    };
+    }
+    setActiveChapter((prev) => (prev === current ? prev : current));
 
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+    // 2. Sample exact background behind each floating chapter indicator row
+    const nextDarkMap: Record<string, boolean> = {};
+    for (const ch of chapters) {
+      const itemEl = itemRefs.current[ch.id];
+      if (!itemEl) continue;
+      const rect = itemEl.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) continue;
+
+      const sampleX = Math.max(8, Math.min(window.innerWidth - 8, rect.right - 16));
+      const sampleY = Math.max(8, Math.min(window.innerHeight - 8, rect.top + rect.height / 2));
+      nextDarkMap[ch.id] = detectDarkThemeAtPoint(sampleX, sampleY);
+    }
+
+    setDarkByChapter((prev) => {
+      const keys = Object.keys(nextDarkMap);
+      if (
+        keys.length === Object.keys(prev).length &&
+        keys.every((k) => prev[k] === nextDarkMap[k])
+      ) {
+        return prev;
+      }
+      return nextDarkMap;
+    });
   }, [chapters]);
 
+  useEffect(() => {
+    const scheduleUpdate = () => {
+      if (rafRef.current !== null) return;
+      rafRef.current = window.requestAnimationFrame(() => {
+        rafRef.current = null;
+        updateTrackerState();
+      });
+    };
+
+    updateTrackerState();
+
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate, { passive: true });
+
+    let observer: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(scheduleUpdate, {
+        threshold: [0, 0.25, 0.5, 0.75, 1],
+      });
+      document
+        .querySelectorAll('[data-nav-theme], section[id^="chapter-"]')
+        .forEach((section) => observer?.observe(section));
+    }
+
+    return () => {
+      window.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', scheduleUpdate);
+      observer?.disconnect();
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+    };
+  }, [updateTrackerState]);
+
   return (
-    <div className="fixed right-6 top-1/2 -translate-y-1/2 z-40 hidden lg:flex flex-col gap-3 select-none">
+    <nav
+      ref={trackerRef}
+      data-chapter-tracker="true"
+      aria-label="Story chapters"
+      className="fixed right-3 sm:right-4 lg:right-6 top-1/2 -translate-y-1/2 z-40 hidden md:flex flex-col gap-2 select-none"
+    >
       {chapters.map((ch) => {
         const isActive = activeChapter === ch.number;
+        const isDark = Boolean(darkByChapter[ch.id]);
+
         return (
           <a
             key={ch.id}
+            ref={(el) => {
+              itemRefs.current[ch.id] = el;
+            }}
             href={`#${ch.id}`}
-            className="group flex items-center gap-3 justify-end text-right py-1"
+            aria-current={isActive ? 'location' : undefined}
+            className={`group flex items-center gap-2.5 justify-end text-right px-2.5 py-1 rounded-full transition-[color,background-color] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 ${
+              isDark
+                ? 'hover:bg-white/10 focus-visible:ring-white/60'
+                : 'hover:bg-black/5 focus-visible:ring-black/50'
+            }`}
           >
             <span
-              className={`text-[10px] font-mono transition-all duration-300 opacity-0 group-hover:opacity-100 ${
-                isActive ? 'text-black font-bold opacity-100' : 'text-neutral-400'
+              className={`hidden lg:inline text-[10px] font-mono transition-[color,opacity] duration-200 ease-out ${
+                isDark
+                  ? isActive
+                    ? 'text-white font-bold opacity-100'
+                    : 'text-neutral-300 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
+                  : isActive
+                  ? 'text-neutral-950 font-bold opacity-100'
+                  : 'text-neutral-600 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
               }`}
             >
               {ch.title}
@@ -46,21 +173,33 @@ export const ScrollChapterTracker: React.FC<ScrollChapterTrackerProps> = ({ chap
 
             <div className="flex items-center gap-1.5">
               <span
-                className={`text-[10px] font-mono font-bold transition-colors ${
-                  isActive ? 'text-black scale-110' : 'text-neutral-300'
+                className={`text-[10px] font-mono font-bold transition-[color,transform] duration-200 ease-out ${
+                  isDark
+                    ? isActive
+                      ? 'text-white scale-110'
+                      : 'text-neutral-400 group-hover:text-white'
+                    : isActive
+                    ? 'text-neutral-950 scale-110'
+                    : 'text-neutral-500 group-hover:text-neutral-950'
                 }`}
               >
                 {ch.number}
               </span>
               <div
-                className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${
-                  isActive ? 'bg-black scale-125 ring-2 ring-black/20' : 'bg-neutral-300'
+                className={`w-2 h-2 rounded-full transition-[background-color,transform,box-shadow] duration-200 ease-out ${
+                  isDark
+                    ? isActive
+                      ? 'bg-white scale-125 ring-2 ring-white/35 shadow-[0_0_8px_rgba(255,255,255,0.45)]'
+                      : 'bg-neutral-500 group-hover:bg-neutral-200'
+                    : isActive
+                    ? 'bg-neutral-950 scale-125 ring-2 ring-black/20'
+                    : 'bg-neutral-400 group-hover:bg-neutral-800'
                 }`}
               />
             </div>
           </a>
         );
       })}
-    </div>
+    </nav>
   );
 };

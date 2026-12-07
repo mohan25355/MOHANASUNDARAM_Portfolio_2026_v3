@@ -33,7 +33,7 @@ export const HeroStorySection: React.FC<HeroStorySectionProps> = ({
   const githubUrl = socialLinks.find((s) => s.platform === 'GitHub')?.url || 'https://github.com';
 
   return (
-    <section id="chapter-01" className="relative min-h-[92vh] pt-28 pb-20 md:pt-36 md:pb-28 flex flex-col justify-between bg-white overflow-hidden select-none">
+    <section id="chapter-01" data-nav-theme="light" className="relative min-h-[92vh] pt-28 pb-20 md:pt-36 md:pb-28 flex flex-col justify-between bg-white overflow-hidden select-none">
       {/* Background Grid Pattern */}
       <div className="absolute inset-0 opacity-[0.35] editorial-grid pointer-events-none" />
 

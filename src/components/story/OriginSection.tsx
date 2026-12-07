@@ -18,7 +18,7 @@ export const OriginSection: React.FC<OriginSectionProps> = ({ profile }) => {
   ];
 
   return (
-    <section id="chapter-02" className="py-24 md:py-32 bg-[#F7F7F5] editorial-border-top relative">
+    <section id="chapter-02" data-nav-theme="light" className="py-24 md:py-32 bg-[#F7F7F5] editorial-border-top relative">
       <div className="max-w-7xl mx-auto px-6 md:px-12">
         {/* Chapter Header */}
         <div className="max-w-3xl mb-16">

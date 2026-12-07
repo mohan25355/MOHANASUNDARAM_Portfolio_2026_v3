@@ -3,6 +3,8 @@
  * Import ONLY in Server Components, Route Handlers, and Server Actions.
  */
 import 'server-only';
+import fs from 'fs';
+import path from 'path';
 import { isMongoDbConfigured } from '@/lib/mongodb/client';
 import { COLLECTIONS, getReadyCollection } from '@/lib/mongodb/collections';
 import {
@@ -32,6 +34,28 @@ import type {
 function stripMongoId<T extends Record<string, any>>(doc: T): Omit<T, '_id'> {
   const { _id, ...rest } = doc;
   return rest;
+}
+
+function sanitizeLocalMediaPath(url: unknown): string {
+  if (typeof url !== 'string' || !url.trim()) return '';
+  const trimmed = url.trim();
+  if (trimmed.startsWith('/images/')) {
+    const absPath = path.join(process.cwd(), 'public', trimmed.replace(/^\/+/, ''));
+    if (!fs.existsSync(absPath)) {
+      return '';
+    }
+  }
+  return trimmed;
+}
+
+function sanitizeAchievementMedia(item: Achievement): Achievement {
+  return {
+    ...item,
+    coverImage: sanitizeLocalMediaPath(item.coverImage),
+    coverImageUrl: sanitizeLocalMediaPath(item.coverImageUrl) || undefined,
+    homepageImage: sanitizeLocalMediaPath(item.homepageImage) || undefined,
+    certificateUrl: sanitizeLocalMediaPath(item.certificateUrl) || undefined,
+  };
 }
 
 const LEGACY_PROFILE_IMAGES = new Set([
@@ -145,13 +169,13 @@ export const serverDataService = {
       const fallback = onlyPublished
         ? INITIAL_ACHIEVEMENTS.filter((a) => a.published !== false)
         : INITIAL_ACHIEVEMENTS;
-      return [...fallback].sort((a, b) => a.sortOrder - b.sortOrder);
+      return [...fallback].map(sanitizeAchievementMedia).sort((a, b) => a.sortOrder - b.sortOrder);
     }
     try {
       const col = await getReadyCollection(COLLECTIONS.ACHIEVEMENTS);
       const query = onlyPublished ? { published: { $ne: false } } : {};
       const docs = await col.find(query, { projection: { _id: 0 } }).toArray();
-      const items = docs as unknown as Achievement[];
+      const items = (docs as unknown as Achievement[]).map(sanitizeAchievementMedia);
       return items.sort(
         (a, b) => (a.homepageOrder ?? a.sortOrder ?? 99) - (b.homepageOrder ?? b.sortOrder ?? 99)
       );
@@ -160,18 +184,19 @@ export const serverDataService = {
       const fallback = onlyPublished
         ? INITIAL_ACHIEVEMENTS.filter((a) => a.published !== false)
         : INITIAL_ACHIEVEMENTS;
-      return [...fallback].sort((a, b) => a.sortOrder - b.sortOrder);
+      return [...fallback].map(sanitizeAchievementMedia).sort((a, b) => a.sortOrder - b.sortOrder);
     }
   },
 
   async getAchievementBySlug(slug: string): Promise<Achievement | null> {
     if (!isMongoDbConfigured()) {
-      return INITIAL_ACHIEVEMENTS.find((a) => a.slug === slug) ?? null;
+      const found = INITIAL_ACHIEVEMENTS.find((a) => a.slug === slug);
+      return found ? sanitizeAchievementMedia(found) : null;
     }
     try {
       const col = await getReadyCollection(COLLECTIONS.ACHIEVEMENTS);
       const doc = await col.findOne({ slug }, { projection: { _id: 0 } });
-      return (doc as unknown as Achievement) ?? null;
+      return doc ? sanitizeAchievementMedia(doc as unknown as Achievement) : null;
     } catch (err) {
       console.warn('[ServerDataService] getAchievementBySlug fallback:', err instanceof Error ? err.name : 'UnknownError');
       return INITIAL_ACHIEVEMENTS.find((a) => a.slug === slug) ?? null;

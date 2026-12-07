@@ -26,7 +26,7 @@ export const KnowledgeConstellation: React.FC<KnowledgeConstellationProps> = ({
   };
 
   return (
-    <section id="chapter-03" className="py-24 md:py-32 bg-white editorial-border-top">
+    <section id="chapter-03" data-nav-theme="light" className="py-24 md:py-32 bg-white editorial-border-top">
       <div className="max-w-7xl mx-auto px-6 md:px-12">
         {/* Chapter Header */}
         <div className="max-w-3xl mb-16">

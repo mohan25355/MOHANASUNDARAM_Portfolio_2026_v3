@@ -6,7 +6,7 @@ import { FileCheck, ArrowRight, ShieldCheck } from 'lucide-react';
 
 export const PatentMoment: React.FC = () => {
   return (
-    <section className="py-24 bg-[#080808] text-white border-t border-white/10 relative overflow-hidden">
+    <section data-nav-theme="dark" className="py-24 bg-[#080808] text-white border-t border-white/10 relative overflow-hidden">
       <div className="max-w-7xl mx-auto px-6 md:px-12 relative z-10 text-center flex flex-col items-center">
         <span className="text-xs font-mono uppercase tracking-widest text-neutral-400 mb-4 border border-white/20 px-3 py-1 rounded-full flex items-center gap-1.5">
           <ShieldCheck className="w-3.5 h-3.5 text-white" />

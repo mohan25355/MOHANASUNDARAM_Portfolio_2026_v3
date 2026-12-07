@@ -32,7 +32,7 @@ export const FutureEndingSection: React.FC<FutureEndingSectionProps> = ({
   const contact = profile?.contact || INITIAL_PROFILE.contact;
 
   return (
-    <section id="chapter-08" className="py-28 md:py-36 bg-[#080808] text-white border-t border-white/10 relative overflow-hidden">
+    <section id="chapter-08" data-nav-theme="dark" className="py-28 md:py-36 bg-[#080808] text-white border-t border-white/10 relative overflow-hidden">
       {/* Background Subtle Radial Grid */}
       <div className="absolute inset-0 opacity-[0.1] bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:32px_32px] pointer-events-none" />
 

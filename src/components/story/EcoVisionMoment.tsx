@@ -19,7 +19,7 @@ export const EcoVisionMoment: React.FC<EcoVisionMomentProps> = ({ project }) => 
     'EcoVision leaf-based plant identification and knowledge platform by Mohanasundaram B and team';
 
   return (
-    <section className="py-24 md:py-32 bg-white editorial-border-top relative overflow-hidden">
+    <section data-nav-theme="light" className="py-24 md:py-32 bg-white editorial-border-top relative overflow-hidden">
       <div className="max-w-7xl mx-auto px-6 md:px-12">
         {/* Section Title */}
         <div className="max-w-3xl mb-12">

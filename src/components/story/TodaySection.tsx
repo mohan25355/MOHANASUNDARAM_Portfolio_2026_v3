@@ -33,7 +33,7 @@ export const TodaySection: React.FC<TodaySectionProps> = ({ profile }) => {
   ];
 
   return (
-    <section id="chapter-07" className="py-24 md:py-32 bg-white editorial-border-top relative">
+    <section id="chapter-07" data-nav-theme="light" className="py-24 md:py-32 bg-white editorial-border-top relative">
       <div className="max-w-7xl mx-auto px-6 md:px-12">
         {/* Chapter Header */}
         <div className="max-w-3xl mb-16">

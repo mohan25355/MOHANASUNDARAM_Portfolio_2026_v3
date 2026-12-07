@@ -30,7 +30,7 @@ export const Footer: React.FC<FooterProps> = ({
   const contact = profile?.contact || INITIAL_PROFILE.contact;
 
   return (
-    <footer className="bg-white text-neutral-900 editorial-border-top py-16">
+    <footer data-nav-theme="light" className="bg-white text-neutral-900 editorial-border-top py-16">
       <div className="max-w-7xl mx-auto px-6 md:px-12">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-12 pb-12 border-b border-black/10">
           {/* Brand Info */}

@@ -43,7 +43,7 @@ export const StickyProjectShowcase: React.FC<StickyProjectShowcaseProps> = ({
   const activeTargetUrl = resolveContentUrl(currentActive);
 
   return (
-    <section id="chapter-04" className="py-24 md:py-32 bg-[#F7F7F5] editorial-border-top relative">
+    <section id="chapter-04" data-nav-theme="light" className="py-24 md:py-32 bg-[#F7F7F5] editorial-border-top relative">
       <div className="max-w-7xl mx-auto px-6 md:px-12">
         {/* Chapter Header */}
         <div className="max-w-3xl mb-16">
