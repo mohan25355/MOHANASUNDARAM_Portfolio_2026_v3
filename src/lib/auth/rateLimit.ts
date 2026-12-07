@@ -84,7 +84,11 @@ export async function checkLoginRateLimit(
     }
 
     return { allowed: true };
-  } catch {
+  } catch (err) {
+    console.error(
+      '[Auth RateLimit] MongoDB check failed:',
+      err instanceof Error ? `${err.name}: ${err.message}` : 'UnknownError'
+    );
     return { allowed: false, unavailable: true };
   }
 }

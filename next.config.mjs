@@ -15,6 +15,14 @@ const cspDirectives = [
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  experimental: {
+    serverComponentsExternalPackages: ['argon2'],
+    outputFileTracingIncludes: {
+      '/api/auth/**': ['./node_modules/argon2/prebuilds/**/*'],
+      '/api/admin/**': ['./node_modules/argon2/prebuilds/**/*'],
+      '/admin/**': ['./node_modules/argon2/prebuilds/**/*'],
+    },
+  },
   images: {
     remotePatterns: [
       {

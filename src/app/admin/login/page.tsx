@@ -48,6 +48,10 @@ export default function AdminLoginPage() {
           );
         } else if (res.status === 503) {
           setErrorMsg('Authentication service is temporarily unavailable.');
+        } else if (res.status === 400) {
+          setErrorMsg(data.error || 'Please enter both username and password.');
+        } else if (res.status >= 500) {
+          setErrorMsg('Unable to complete sign in right now. Please try again.');
         } else {
           setErrorMsg('Invalid credentials.');
         }
@@ -99,7 +103,7 @@ export default function AdminLoginPage() {
           </div>
         )}
 
-        <form onSubmit={handleLogin} className="space-y-5" noValidate>
+        <form onSubmit={handleLogin} className="space-y-5" autoComplete="off" noValidate>
           <div>
             <label
               htmlFor="admin-username"
@@ -117,7 +121,9 @@ export default function AdminLoginPage() {
                 if (errorMsg) setErrorMsg('');
               }}
               placeholder="Enter username"
-              autoComplete="username"
+              autoComplete="off"
+              data-lpignore="true"
+              data-1p-ignore="true"
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
@@ -146,7 +152,9 @@ export default function AdminLoginPage() {
                   if (errorMsg) setErrorMsg('');
                 }}
                 placeholder="Enter password"
-                autoComplete="current-password"
+                autoComplete="new-password"
+                data-lpignore="true"
+                data-1p-ignore="true"
                 required
                 disabled={isLoading}
                 maxLength={256}

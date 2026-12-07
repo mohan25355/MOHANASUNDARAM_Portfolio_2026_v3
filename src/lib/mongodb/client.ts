@@ -1,13 +1,6 @@
 import 'server-only';
 import { MongoClient, Db } from 'mongodb';
 
-const uri = process.env.MONGODB_URI;
-const dbName = process.env.MONGODB_DB || 'portfolio';
-
-if (!uri) {
-  console.warn('[MongoDB Client Warning]: MONGODB_URI is not set in environment variables.');
-}
-
 let client: MongoClient | null = null;
 let clientPromise: Promise<MongoClient> | null = null;
 
@@ -16,39 +9,45 @@ declare global {
 }
 
 export function isMongoDbConfigured(): boolean {
-  return Boolean(process.env.MONGODB_URI);
+  return Boolean((process.env.MONGODB_URI || '').trim());
 }
 
 export async function getMongoClient(): Promise<MongoClient> {
+  const uri = (process.env.MONGODB_URI || '').trim();
   if (!uri) {
     throw new Error('MONGODB_CONFIG_MISSING: MONGODB_URI environment variable is not defined.');
   }
 
+  const options = {
+    maxPoolSize: 10,
+    serverSelectionTimeoutMS: 5000,
+    connectTimeoutMS: 5000,
+  };
+
   if (process.env.NODE_ENV === 'development') {
-    // In development mode, use a global variable so that the value
-    // is preserved across module reloads caused by HMR (Hot Module Replacement).
     if (!global._mongoClientPromise) {
-      client = new MongoClient(uri, {
-        maxPoolSize: 10,
-        serverSelectionTimeoutMS: 5000,
+      client = new MongoClient(uri, options);
+      global._mongoClientPromise = client.connect().catch((err) => {
+        global._mongoClientPromise = undefined;
+        throw err;
       });
-      global._mongoClientPromise = client.connect();
     }
     return global._mongoClientPromise;
-  } else {
-    // In production mode, it's best to not use a global variable.
-    if (!clientPromise) {
-      client = new MongoClient(uri, {
-        maxPoolSize: 10,
-        serverSelectionTimeoutMS: 5000,
-      });
-      clientPromise = client.connect();
-    }
-    return clientPromise;
   }
+
+  if (!clientPromise) {
+    client = new MongoClient(uri, options);
+    clientPromise = client.connect().catch((err) => {
+      // Reset cached promise on connection error so subsequent serverless invocations can retry
+      clientPromise = null;
+      throw err;
+    });
+  }
+  return clientPromise;
 }
 
 export async function getMongoDb(): Promise<Db> {
+  const dbName = (process.env.MONGODB_DB || 'portfolio').trim() || 'portfolio';
   const connectedClient = await getMongoClient();
   return connectedClient.db(dbName);
 }

@@ -40,14 +40,27 @@ function constantTimeEqualHex(a: string, b: string): boolean {
   return diff === 0;
 }
 
+function normalizeSecret(secret: string | undefined | null): string {
+  if (!secret) return '';
+  const trimmed = secret.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
 /**
  * Edge-compatible HMAC-SHA256 verification for Middleware.
  * Node.js server layouts and API routes also validate revocation in MongoDB.
  */
 export async function verifySessionSignatureEdge(
   token: string | undefined | null,
-  secret: string | undefined | null
+  rawSecret: string | undefined | null
 ): Promise<ParsedSessionToken | null> {
+  const secret = normalizeSecret(rawSecret);
   if (!secret || secret.length < MIN_SESSION_SECRET_LENGTH) {
     return null;
   }
