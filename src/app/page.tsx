@@ -1,5 +1,6 @@
 import React from 'react';
 import { Metadata } from 'next';
+import { unstable_noStore as noStore } from 'next/cache';
 import { serverDataService } from '@/lib/services/serverDataService';
 import { Navbar } from '@/components/navigation/Navbar';
 import { ScrollChapterTracker } from '@/components/story/ScrollChapterTracker';
@@ -19,6 +20,8 @@ import { JsonLd } from '@/components/seo/JsonLd';
 import { getSiteUrl } from '@/lib/seo/siteUrl';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 const siteUrl = getSiteUrl();
 
@@ -47,6 +50,7 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
+  noStore();
   const [
     profile,
     projects,

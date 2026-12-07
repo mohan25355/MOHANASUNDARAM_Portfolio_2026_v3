@@ -77,6 +77,7 @@ export async function POST(request: Request) {
 
     await col.updateOne({ id: saved.id }, { $set: saved }, { upsert: true });
 
+    revalidatePath('/', 'layout');
     revalidatePath('/');
     revalidatePath('/about');
 
@@ -112,6 +113,7 @@ export async function DELETE(request: Request) {
       return noStoreJson({ error: 'Experience item not found' }, { status: 404 });
     }
 
+    revalidatePath('/', 'layout');
     revalidatePath('/');
     revalidatePath('/about');
 

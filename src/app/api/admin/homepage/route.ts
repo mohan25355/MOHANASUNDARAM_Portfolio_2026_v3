@@ -45,30 +45,56 @@ export async function PUT(request: Request) {
     const currentSections = await serverDataService.getHomepageSections();
     const current = currentSections[sectionKey] || { id: sectionKey, enabled: true };
 
+    const heading = sanitizeString(config.heading ?? current.heading, 300);
+    const description = sanitizeString(config.description ?? current.description, 1500);
+    const eyebrow = sanitizeString(config.eyebrow ?? current.eyebrow, 120);
+
+    if (!heading || !description) {
+      return noStoreJson(
+        { error: 'VALIDATION_ERROR: Section heading and description are required.' },
+        { status: 400 }
+      );
+    }
+
     const updated = {
-      ...current,
       id: sectionKey,
       enabled: typeof config.enabled === 'boolean' ? config.enabled : current.enabled,
-      eyebrow: sanitizeString(config.eyebrow ?? current.eyebrow, 120),
-      heading: sanitizeString(config.heading ?? current.heading, 300),
-      statement: sanitizeString(config.statement ?? current.statement, 300),
-      description: sanitizeString(config.description ?? current.description, 1500),
-      featuredLabel: sanitizeString(config.featuredLabel ?? current.featuredLabel, 120),
-      maxItems:
-        Number.isFinite(Number(config.maxItems)) && Number(config.maxItems) > 0 && Number(config.maxItems) <= 50
-          ? Number(config.maxItems)
-          : current.maxItems,
+      eyebrow,
+      heading,
+      description,
+      ...(sectionKey === 'projects'
+        ? { featuredLabel: sanitizeString(config.featuredLabel ?? current.featuredLabel, 120) }
+        : {}),
+      ...(sectionKey === 'competitions'
+        ? {
+            maxItems:
+              Number.isFinite(Number(config.maxItems)) &&
+              Number(config.maxItems) > 0 &&
+              Number(config.maxItems) <= 50
+                ? Number(config.maxItems)
+                : current.maxItems || 6,
+          }
+        : {}),
       updatedAt: new Date().toISOString(),
     };
 
-    const nextSections = { ...currentSections, [sectionKey]: updated };
+    const now = new Date().toISOString();
     const col = await getReadyCollection(COLLECTIONS.SITE_SETTINGS);
     await col.updateOne(
       { _id: 'homepage_sections' as any },
-      { $set: { _id: 'homepage_sections', sections: nextSections, updatedAt: new Date().toISOString() } },
+      {
+        $set: {
+          [`sections.${sectionKey}`]: updated,
+          updatedAt: now,
+        },
+        ...(sectionKey === 'competitions'
+          ? { $unset: { 'sections.competitions.statement': '' } }
+          : {}),
+      },
       { upsert: true }
     );
 
+    revalidatePath('/', 'layout');
     revalidatePath('/');
 
     return noStoreJson({ success: true, section: updated });

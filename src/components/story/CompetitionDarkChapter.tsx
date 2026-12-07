@@ -54,13 +54,7 @@ export const CompetitionDarkChapter: React.FC<CompetitionDarkChapterProps> = ({
             &ldquo;{sectionConfig?.heading || 'Building taught me skills.\nCompetition taught me pressure.'}&rdquo;
           </h2>
 
-          <div className="py-6 my-6 border-y border-white/15">
-            <span className="text-3xl sm:text-5xl lg:text-6xl font-mono font-extrabold text-neutral-400 block tracking-tight whitespace-pre-line">
-              {sectionConfig?.statement || '24 HOURS. ONE IDEA. A WORKING SOLUTION.'}
-            </span>
-          </div>
-
-          <p className="text-base sm:text-lg text-neutral-400 leading-relaxed">
+          <p className="text-base sm:text-lg text-neutral-400 leading-relaxed whitespace-pre-line">
             {sectionConfig?.description ||
               'Hackathons forced me to convert software concepts into working code against strict countdown clocks. Rapid decision-making, core feature scoping, and teamwork under stress defined these milestones.'}
           </p>

@@ -137,14 +137,33 @@ export function normalizeProfile(raw: any): Profile {
 
 export const serverDataService = {
   async getHomepageSections(): Promise<Record<string, HomepageSectionConfig>> {
-    if (!isMongoDbConfigured()) return { ...INITIAL_HOMEPAGE_SECTIONS };
+    const mergeDefaults = (rawSections?: Record<string, any>): Record<string, HomepageSectionConfig> => {
+      const rawProjects = rawSections?.projects || {};
+      const rawCompetitions = { ...(rawSections?.competitions || {}) };
+      delete rawCompetitions.statement;
+
+      return {
+        projects: {
+          ...INITIAL_HOMEPAGE_SECTIONS.projects,
+          ...rawProjects,
+          id: 'projects',
+        },
+        competitions: {
+          ...INITIAL_HOMEPAGE_SECTIONS.competitions,
+          ...rawCompetitions,
+          id: 'competitions',
+        },
+      };
+    };
+
+    if (!isMongoDbConfigured()) return mergeDefaults();
     try {
       const col = await getReadyCollection(COLLECTIONS.SITE_SETTINGS);
       const doc = await col.findOne({ _id: 'homepage_sections' as any });
-      return (doc?.sections as Record<string, HomepageSectionConfig>) ?? { ...INITIAL_HOMEPAGE_SECTIONS };
+      return mergeDefaults(doc?.sections as Record<string, any> | undefined);
     } catch (err) {
       console.warn('[ServerDataService] getHomepageSections fallback:', err instanceof Error ? err.name : 'UnknownError');
-      return { ...INITIAL_HOMEPAGE_SECTIONS };
+      return mergeDefaults();
     }
   },
 

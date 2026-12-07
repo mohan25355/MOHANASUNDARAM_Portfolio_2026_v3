@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   LayoutDashboard,
   FolderGit2,
@@ -16,7 +17,28 @@ import {
 } from 'lucide-react';
 import { Project, Achievement, HomepageSectionConfig } from '@/types';
 
+const DEFAULT_PROJECTS_CONFIG: HomepageSectionConfig = {
+  id: 'projects',
+  enabled: true,
+  eyebrow: '04 / BUILDING REAL THINGS',
+  heading: 'Then ideas became products.',
+  description:
+    'From deep learning agricultural diagnostic platforms to smart load forecasting models and hardware IoT micro-controllers, here is the proof of engineering execution.',
+  featuredLabel: 'FEATURED PRODUCT CASE STUDIES',
+};
+
+const DEFAULT_COMPETITIONS_CONFIG: HomepageSectionConfig = {
+  id: 'competitions',
+  enabled: true,
+  eyebrow: '05 / TESTING MYSELF UNDER PRESSURE',
+  heading: 'Building taught me skills.\nCompetition taught me pressure.',
+  description:
+    'Hackathons forced me to convert software concepts into working code against strict countdown clocks. Here are key competition recognitions earned through high-intensity problem solving.',
+  maxItems: 6,
+};
+
 export default function AdminHomepageManagerPage() {
+  const router = useRouter();
   const [sections, setSections] = useState<Record<string, HomepageSectionConfig>>({});
   const [projects, setProjects] = useState<Project[]>([]);
   const [achievements, setAchievements] = useState<Achievement[]>([]);
@@ -27,15 +49,19 @@ export default function AdminHomepageManagerPage() {
   const [statusError, setStatusError] = useState(false);
   const [activeTab, setActiveTab] = useState<'projects' | 'competitions'>('projects');
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setIsLoading(true);
     setLoadError('');
     try {
       const [secRes, projRes, achRes] = await Promise.all([
-        fetch('/api/admin/homepage'),
-        fetch('/api/admin/projects'),
-        fetch('/api/admin/achievements'),
+        fetch('/api/admin/homepage', { cache: 'no-store' }),
+        fetch('/api/admin/projects', { cache: 'no-store' }),
+        fetch('/api/admin/achievements', { cache: 'no-store' }),
       ]);
+      if (secRes.status === 401 || projRes.status === 401 || achRes.status === 401) {
+        router.replace('/admin/login');
+        return;
+      }
       if (!secRes.ok || !projRes.ok || !achRes.ok) {
         throw new Error('Failed to load homepage CMS configuration.');
       }
@@ -52,31 +78,59 @@ export default function AdminHomepageManagerPage() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [router]);
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
 
-  const handleSectionTextSave = async (sectionKey: string) => {
+  const projectsConfig: HomepageSectionConfig = {
+    ...DEFAULT_PROJECTS_CONFIG,
+    ...(sections['projects'] || {}),
+    id: 'projects',
+  };
+
+  const competitionsConfig: HomepageSectionConfig = {
+    ...DEFAULT_COMPETITIONS_CONFIG,
+    ...(sections['competitions'] || {}),
+    id: 'competitions',
+  };
+
+  const handleSectionTextSave = async (sectionKey: 'projects' | 'competitions') => {
+    const config = sectionKey === 'projects' ? projectsConfig : competitionsConfig;
+    if (!config.heading?.trim() || !config.description?.trim()) {
+      setStatusError(true);
+      setStatusMsg('Section heading and description cannot be empty.');
+      return;
+    }
+
     setIsSaving(true);
     setStatusMsg('');
     setStatusError(false);
     try {
-      const config = sections[sectionKey];
       const res = await fetch('/api/admin/homepage', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sectionKey, config }),
       });
+      if (res.status === 401) {
+        router.replace('/admin/login');
+        return;
+      }
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
+      if (!res.ok || !data?.success || !data?.section) {
         throw new Error(data.error || 'Failed to save section settings');
       }
-      setStatusMsg(`✓ Saved ${sectionKey} section settings to MongoDB!`);
+
+      setSections((prev) => ({
+        ...prev,
+        [sectionKey]: data.section,
+      }));
+      setStatusMsg(`✓ Saved ${sectionKey} section settings to MongoDB Atlas!`);
+      router.refresh();
     } catch (err: any) {
       setStatusError(true);
-      setStatusMsg(`Failed to save: ${err.message}`);
+      setStatusMsg(`Failed to save: ${err.message || err}`);
     } finally {
       setIsSaving(false);
     }
@@ -89,13 +143,21 @@ export default function AdminHomepageManagerPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ project: updated }),
     });
+    if (res.status === 401) {
+      router.replace('/admin/login');
+      return;
+    }
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
+    if (!res.ok || !data?.success) {
       setStatusError(true);
       setStatusMsg(`Failed to update project: ${data.error || res.statusText}`);
       return;
     }
+    if (data.project) {
+      setProjects((prev) => prev.map((item) => (item.id === data.project.id ? data.project : item)));
+    }
     setStatusMsg(`✓ Updated homepage display for ${updated.title}`);
+    router.refresh();
   };
 
   const persistAchievementUpdate = async (updated: Achievement) => {
@@ -105,34 +167,23 @@ export default function AdminHomepageManagerPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ achievement: updated }),
     });
+    if (res.status === 401) {
+      router.replace('/admin/login');
+      return;
+    }
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
+    if (!res.ok || !data?.success) {
       setStatusError(true);
       setStatusMsg(`Failed to update achievement: ${data.error || res.statusText}`);
       return;
     }
+    if (data.achievement) {
+      setAchievements((prev) =>
+        prev.map((item) => (item.id === data.achievement.id ? data.achievement : item))
+      );
+    }
     setStatusMsg(`✓ Updated homepage display for ${updated.title}`);
-  };
-
-  const projectsConfig = sections['projects'] || {
-    id: 'projects',
-    enabled: true,
-    eyebrow: '04 / BUILDING REAL THINGS',
-    heading: 'Then ideas became products.',
-    description:
-      'From deep learning agricultural diagnostic platforms to smart load forecasting models and hardware IoT micro-controllers, here is the proof of engineering execution.',
-    featuredLabel: 'FEATURED PRODUCT CASE STUDIES',
-  };
-
-  const competitionsConfig = sections['competitions'] || {
-    id: 'competitions',
-    enabled: true,
-    eyebrow: '05 / TESTING MYSELF UNDER PRESSURE',
-    heading: 'Building taught me skills.\nCompetition taught me pressure.',
-    statement: '24 HOURS. ONE IDEA.\nA WORKING SOLUTION.',
-    description:
-      'Hackathons forced me to convert software concepts into working code against strict countdown clocks...',
-    maxItems: 6,
+    router.refresh();
   };
 
   return (
@@ -319,8 +370,8 @@ export default function AdminHomepageManagerPage() {
 
                     <div>
                       <label className="block text-xs font-mono font-bold uppercase text-neutral-700 mb-2">Heading</label>
-                      <input
-                        type="text"
+                      <textarea
+                        rows={2}
                         value={projectsConfig.heading || ''}
                         onChange={(e) =>
                           setSections({
@@ -401,7 +452,10 @@ export default function AdminHomepageManagerPage() {
                                     prev.map((item) => (item.id === p.id ? { ...item, homepageOrder: nextOrder } : item))
                                   );
                                 }}
-                                onBlur={() => persistProjectUpdate(p)}
+                                onBlur={(e) => {
+                                  const nextOrder = parseInt(e.currentTarget.value, 10) || 1;
+                                  persistProjectUpdate({ ...p, homepageOrder: nextOrder });
+                                }}
                                 className="w-14 px-2 py-1 border border-black/15 rounded text-center"
                               />
                             </div>
@@ -435,7 +489,7 @@ export default function AdminHomepageManagerPage() {
                     <div>
                       <h3 className="text-lg font-bold text-neutral-950">Competitions Section Text Settings</h3>
                       <p className="text-xs font-mono text-neutral-500">
-                        Edit eyebrow, heading, statement, description, and max items
+                        Edit eyebrow, heading, description, and max items
                       </p>
                     </div>
                     <label className="flex items-center gap-2 cursor-pointer">
@@ -472,7 +526,9 @@ export default function AdminHomepageManagerPage() {
                       </div>
 
                       <div>
-                        <label className="block text-xs font-mono font-bold uppercase text-neutral-700 mb-2">Max Cards Displayed</label>
+                        <label className="block text-xs font-mono font-bold uppercase text-neutral-700 mb-2">
+                          Max Cards Displayed
+                        </label>
                         <input
                           type="number"
                           min={1}
@@ -494,8 +550,8 @@ export default function AdminHomepageManagerPage() {
 
                     <div>
                       <label className="block text-xs font-mono font-bold uppercase text-neutral-700 mb-2">Heading</label>
-                      <input
-                        type="text"
+                      <textarea
+                        rows={2}
                         value={competitionsConfig.heading || ''}
                         onChange={(e) =>
                           setSections({
@@ -504,23 +560,6 @@ export default function AdminHomepageManagerPage() {
                           })
                         }
                         className="w-full px-4 py-2.5 border border-black/15 rounded text-sm font-bold"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-mono font-bold uppercase text-neutral-700 mb-2">
-                        Large Statement Banner
-                      </label>
-                      <input
-                        type="text"
-                        value={competitionsConfig.statement || ''}
-                        onChange={(e) =>
-                          setSections({
-                            ...sections,
-                            competitions: { ...competitionsConfig, statement: e.target.value },
-                          })
-                        }
-                        className="w-full px-4 py-2.5 border border-black/15 rounded text-sm font-mono font-bold text-neutral-800"
                       />
                     </div>
 
@@ -593,7 +632,10 @@ export default function AdminHomepageManagerPage() {
                                     prev.map((item) => (item.id === a.id ? { ...item, homepageOrder: nextOrder } : item))
                                   );
                                 }}
-                                onBlur={() => persistAchievementUpdate(a)}
+                                onBlur={(e) => {
+                                  const nextOrder = parseInt(e.currentTarget.value, 10) || 1;
+                                  persistAchievementUpdate({ ...a, homepageOrder: nextOrder });
+                                }}
                                 className="w-14 px-2 py-1 border border-black/15 rounded text-center"
                               />
                             </div>

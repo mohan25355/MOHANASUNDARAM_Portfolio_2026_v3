@@ -136,7 +136,6 @@ export interface HomepageSectionConfig {
   enabled: boolean;
   eyebrow?: string;
   heading?: string;
-  statement?: string;
   description?: string;
   featuredLabel?: string;
   maxItems?: number;

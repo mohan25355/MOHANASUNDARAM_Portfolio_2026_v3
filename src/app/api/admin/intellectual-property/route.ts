@@ -108,10 +108,14 @@ export async function POST(request: Request) {
 
     await col.updateOne({ id: saved.id }, { $set: saved }, { upsert: true });
 
+    revalidatePath('/', 'layout');
     revalidatePath('/');
     revalidatePath('/about');
     revalidatePath('/achievements');
     revalidatePath(`/intellectual-property/${saved.slug}`);
+    if (existing?.slug && existing.slug !== saved.slug) {
+      revalidatePath(`/intellectual-property/${existing.slug}`);
+    }
     revalidatePath('/sitemap.xml');
     revalidatePath('/llms.txt');
 

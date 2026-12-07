@@ -10,6 +10,8 @@ import { Footer } from '@/components/navigation/Footer';
 import { getSiteUrl } from '@/lib/seo/siteUrl';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 const siteUrl = getSiteUrl();
 

@@ -41,8 +41,8 @@ export default function EditAchievementPage({ params }: EditAchievementPageProps
       setLoadError('');
       try {
         const [achRes, projRes] = await Promise.all([
-          fetch('/api/admin/achievements'),
-          fetch('/api/admin/projects'),
+          fetch('/api/admin/achievements', { cache: 'no-store' }),
+          fetch('/api/admin/projects', { cache: 'no-store' }),
         ]);
 
         if (!achRes.ok) {

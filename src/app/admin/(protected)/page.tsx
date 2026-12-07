@@ -182,6 +182,9 @@ export default function AdminDashboardPage() {
   const showToast = (msg: string, isError = false) => {
     setActionToastIsError(isError);
     setActionToastMessage(msg);
+    if (!isError) {
+      router.refresh();
+    }
   };
 
   useEffect(() => {
@@ -198,13 +201,13 @@ export default function AdminDashboardPage() {
     setLoadError('');
     try {
       const [profRes, projRes, achRes, ipRes, journeyRes, skillsRes, testRes] = await Promise.all([
-        fetch('/api/admin/profile'),
-        fetch('/api/admin/projects'),
-        fetch('/api/admin/achievements'),
-        fetch('/api/admin/intellectual-property'),
-        fetch('/api/admin/journey'),
-        fetch('/api/admin/skills'),
-        fetch('/api/admin/testimonials'),
+        fetch('/api/admin/profile', { cache: 'no-store' }),
+        fetch('/api/admin/projects', { cache: 'no-store' }),
+        fetch('/api/admin/achievements', { cache: 'no-store' }),
+        fetch('/api/admin/intellectual-property', { cache: 'no-store' }),
+        fetch('/api/admin/journey', { cache: 'no-store' }),
+        fetch('/api/admin/skills', { cache: 'no-store' }),
+        fetch('/api/admin/testimonials', { cache: 'no-store' }),
       ]);
 
       if (

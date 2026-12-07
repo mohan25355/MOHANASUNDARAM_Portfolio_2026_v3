@@ -60,6 +60,7 @@ export async function POST(request: Request) {
 
     await col.updateOne({ id: saved.id }, { $set: saved }, { upsert: true });
 
+    revalidatePath('/', 'layout');
     revalidatePath('/');
 
     return noStoreJson({ success: true, testimonial: saved });
@@ -89,6 +90,7 @@ export async function DELETE(request: Request) {
       return noStoreJson({ error: 'Testimonial not found' }, { status: 404 });
     }
 
+    revalidatePath('/', 'layout');
     revalidatePath('/');
 
     return noStoreJson({ success: true });

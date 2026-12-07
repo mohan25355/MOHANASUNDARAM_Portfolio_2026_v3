@@ -25,7 +25,6 @@ export const INITIAL_HOMEPAGE_SECTIONS: Record<string, HomepageSectionConfig> = 
     enabled: true,
     eyebrow: '05 / TESTING MYSELF UNDER PRESSURE',
     heading: 'Building taught me skills.\nCompetition taught me pressure.',
-    statement: '24 HOURS. ONE IDEA.\nA WORKING SOLUTION.',
     description: 'Hackathons forced me to convert software concepts into working code against strict countdown clocks. Here are key competition recognitions earned through high-intensity problem solving.',
     maxItems: 6,
   },

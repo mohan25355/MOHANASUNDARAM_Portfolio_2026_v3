@@ -45,9 +45,9 @@ export default function EditProjectPage({ params }: EditProjectPageProps) {
       setLoadError('');
       try {
         const [projRes, achRes, ipRes] = await Promise.all([
-          fetch('/api/admin/projects'),
-          fetch('/api/admin/achievements'),
-          fetch('/api/admin/intellectual-property'),
+          fetch('/api/admin/projects', { cache: 'no-store' }),
+          fetch('/api/admin/achievements', { cache: 'no-store' }),
+          fetch('/api/admin/intellectual-property', { cache: 'no-store' }),
         ]);
 
         if (!projRes.ok) {

@@ -57,6 +57,9 @@ export async function PUT(request: Request) {
     }
 
     const email = sanitizeString(rawContact.email ?? (body as any).email ?? current.email, 254);
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return noStoreJson({ error: 'INVALID_EMAIL: Please enter a valid contact email address.' }, { status: 400 });
+    }
     const phoneDisplay = sanitizeString(rawContact.phoneDisplay ?? current.contact.phoneDisplay, 40);
     const phone = sanitizeString(rawContact.phone ?? phoneDisplay.replace(/[^\d+]/g, ''), 30);
     const whatsapp = sanitizeString(rawContact.whatsapp ?? current.contact.whatsapp, 30).replace(/[^\d]/g, '');
@@ -110,12 +113,14 @@ export async function PUT(request: Request) {
     };
 
     const col = await getReadyCollection(COLLECTIONS.SITE_SETTINGS);
+    const { id: _profId, ...profileDocToSave } = updated as any;
     await col.updateOne(
       { _id: 'profile' as any },
-      { $set: { _id: 'profile', ...updated } },
+      { $set: { id: 'prof-1', ...profileDocToSave } },
       { upsert: true }
     );
 
+    revalidatePath('/', 'layout');
     revalidatePath('/');
     revalidatePath('/about');
     revalidatePath('/contact');

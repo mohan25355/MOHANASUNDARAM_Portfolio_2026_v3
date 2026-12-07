@@ -49,6 +49,9 @@ export async function POST(request: Request) {
     const workingSkills = rawWorking !== null ? rawWorking : rawSkills;
     const learningSkills = rawLearning !== null ? rawLearning : [];
     const skills = Array.from(new Set([...workingSkills, ...learningSkills, ...rawSkills]));
+    if (skills.length === 0) {
+      return noStoreJson({ error: 'At least one skill is required.' }, { status: 400 });
+    }
 
     const col = await getReadyCollection(COLLECTIONS.SKILLS);
     const existing = await col.findOne({ id: (body as any).id });
@@ -67,6 +70,7 @@ export async function POST(request: Request) {
 
     await col.updateOne({ id: saved.id }, { $set: saved }, { upsert: true });
 
+    revalidatePath('/', 'layout');
     revalidatePath('/');
     revalidatePath('/about');
     revalidatePath('/llms.txt');

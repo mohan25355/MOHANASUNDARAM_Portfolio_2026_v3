@@ -31,6 +31,7 @@ export const COLLECTIONS = {
 
 export const SCHEMA_VERSION_V1 = 'v1_initial_portfolio_schema';
 export const SCHEMA_VERSION_V2 = 'v2_skills_ip_2026_sync';
+export const SCHEMA_VERSION_V3 = 'v3_remove_competition_statement';
 
 let initPromise: Promise<void> | null = null;
 
@@ -240,6 +241,30 @@ export async function ensureMongoDatabaseReady(): Promise<void> {
             $setOnInsert: {
               version: SCHEMA_VERSION_V2,
               description: 'Non-destructive sync for Skills Matrix (Working vs Learning) and IP metadata',
+              appliedAt: new Date(),
+            },
+          },
+          { upsert: true }
+        );
+      }
+
+      const existingV3Migration = await migrationsCol.findOne({ version: SCHEMA_VERSION_V3 });
+      if (!existingV3Migration) {
+        const settingsCol = db.collection(COLLECTIONS.SITE_SETTINGS);
+        await settingsCol.updateOne(
+          { _id: 'homepage_sections' as any },
+          {
+            $unset: { 'sections.competitions.statement': '' },
+            $set: { updatedAt: new Date().toISOString() },
+          }
+        );
+
+        await migrationsCol.updateOne(
+          { version: SCHEMA_VERSION_V3 },
+          {
+            $setOnInsert: {
+              version: SCHEMA_VERSION_V3,
+              description: 'Remove obsolete 24-hour competition statement field safely',
               appliedAt: new Date(),
             },
           },

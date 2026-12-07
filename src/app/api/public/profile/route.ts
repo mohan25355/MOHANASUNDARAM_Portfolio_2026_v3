@@ -10,7 +10,7 @@ export async function GET() {
     { success: true, profile },
     {
       headers: {
-        'Cache-Control': 'public, max-age=60, s-maxage=300',
+        'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
         'X-Content-Type-Options': 'nosniff',
       },
     }

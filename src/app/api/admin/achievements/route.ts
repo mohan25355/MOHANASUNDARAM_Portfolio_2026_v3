@@ -79,10 +79,14 @@ export async function POST(request: Request) {
 
     await col.updateOne({ id: updated.id }, { $set: updated }, { upsert: true });
 
+    revalidatePath('/', 'layout');
     revalidatePath('/');
     revalidatePath('/about');
     revalidatePath('/achievements');
     revalidatePath(`/achievements/${updated.slug}`);
+    if (existing?.slug && existing.slug !== updated.slug) {
+      revalidatePath(`/achievements/${existing.slug}`);
+    }
     revalidatePath('/llms.txt');
     revalidatePath('/sitemap.xml');
 
