@@ -34,9 +34,22 @@ function stripMongoId<T extends Record<string, any>>(doc: T): Omit<T, '_id'> {
   return rest;
 }
 
+const LEGACY_PROFILE_IMAGES = new Set([
+  '/images/portrait.jpg',
+  '/images/portrait.webp',
+  '/images/lifestyle.jpg',
+  '/images/lifestyle.webp',
+]);
+
 export function normalizeProfile(raw: any): Profile {
   const cleaned = raw ? stripMongoId(raw) : {};
   const base = { ...INITIAL_PROFILE, ...cleaned };
+  if (!base.portraitUrl || LEGACY_PROFILE_IMAGES.has(base.portraitUrl)) {
+    base.portraitUrl = INITIAL_PROFILE.portraitUrl;
+  }
+  if (!base.lifestyleImageUrl || LEGACY_PROFILE_IMAGES.has(base.lifestyleImageUrl)) {
+    base.lifestyleImageUrl = INITIAL_PROFILE.lifestyleImageUrl;
+  }
   const rawContact = cleaned?.contact || {};
   const rawSocials = rawContact.socials || cleaned?.socials || {};
 

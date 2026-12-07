@@ -27,7 +27,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ profile }) => {
                 <img
                   src={profile.lifestyleImageUrl}
                   alt={profile.name}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                 />
               ) : (
                 /* High-End Editorial Graphic Placeholder */

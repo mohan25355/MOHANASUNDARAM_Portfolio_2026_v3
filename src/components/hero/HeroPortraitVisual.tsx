@@ -104,7 +104,7 @@ export const HeroPortraitVisual: React.FC<HeroPortraitVisualProps> = ({
           <img
             src={portraitUrl}
             alt={name}
-            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+            className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
           />
         ) : (
           /* High-end Minimal Monochrome Graphic Placeholder */

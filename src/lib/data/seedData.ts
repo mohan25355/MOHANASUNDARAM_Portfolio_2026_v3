@@ -42,8 +42,8 @@ export const INITIAL_PROFILE: Profile = {
     "My engineering work spans scalable web development, computer vision prototypes, AI-driven solutions, and IoT hardware experimentation. I learn best by competing in national hackathons, publishing innovative work, and shipping production applications.",
     "I care deeply about software craftsmanship, clean visual hierarchy, performant code architecture, and solving meaningful real-world problems."
   ],
-  portraitUrl: '/images/portrait.jpg',
-  lifestyleImageUrl: '/images/lifestyle.jpg',
+  portraitUrl: '/images/profile-photo.jpg',
+  lifestyleImageUrl: '/images/profile-photo.jpg',
   degree: 'B.E. Computer Science and Engineering',
   college: 'Mailam Engineering College',
   graduationYear: 2028,

@@ -120,7 +120,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             className="lg:col-span-5 flex items-center justify-center"
           >
             <HeroPortraitVisual
-              portraitUrl={profile.portraitUrl !== '/images/portrait.webp' ? profile.portraitUrl : undefined}
+              portraitUrl={profile.portraitUrl}
               name={profile.name}
             />
           </motion.div>

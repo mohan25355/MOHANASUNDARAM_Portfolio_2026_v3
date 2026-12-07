@@ -153,7 +153,7 @@ export const HeroStorySection: React.FC<HeroStorySectionProps> = ({
                   <img
                     src={profile.portraitUrl}
                     alt={profile.name}
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
                   />
                 ) : (
                   <div className="w-full h-full bg-gradient-to-b from-neutral-100 to-neutral-200 flex flex-col items-center justify-center p-6 text-center">
