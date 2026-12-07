@@ -1,7 +1,7 @@
 import { guardAdminApi } from '@/lib/auth/adminApiHelper';
 import { noStoreJson } from '@/lib/auth/csrf';
 import { isAuthSystemConfigured } from '@/lib/auth/session';
-import { adminAuth, isFirebaseAdminConfigured } from '@/lib/firebase/admin';
+import { getAdminAuth, isFirebaseAdminConfigured } from '@/lib/firebase/admin';
 import { getMongoDb, isMongoDbConfigured } from '@/lib/mongodb/client';
 import { getCollectionHealthSummary } from '@/lib/mongodb/collections';
 import { getGridFSBucket } from '@/lib/mongodb/gridfs';
@@ -17,9 +17,9 @@ export async function GET(request: Request) {
 
     const statusResults = {
       sessionAuth: {
-        connected: isAuthSystemConfigured() && Boolean(adminAuth),
+        connected: isAuthSystemConfigured() && Boolean(getAdminAuth()),
         label: 'Firebase Authentication + Server Session',
-        message: `Authenticated as ${adminUser.email || adminUser.uid} (8h HTTP-only HMAC + MongoDB session)`,
+        message: `Authenticated as ${adminUser.email || adminUser.uid} [${adminUser.role}] (8h HTTP-only HMAC + MongoDB session)`,
       },
       rateLimiter: {
         connected: isMongoDbConfigured(),

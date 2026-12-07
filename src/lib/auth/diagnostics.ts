@@ -1,5 +1,5 @@
 import 'server-only';
-import { adminAuth, isFirebaseAdminConfigured } from '@/lib/firebase/admin';
+import { getAdminAuth, isFirebaseAdminConfigured } from '@/lib/firebase/admin';
 import { getMongoDb, isMongoDbConfigured } from '@/lib/mongodb/client';
 import { COLLECTIONS, ensureMongoIndexes } from '@/lib/mongodb/collections';
 import { AuthDiagnosticCode, diagnoseAuthConfig } from './session';
@@ -105,7 +105,7 @@ export async function runSafeAuthDiagnostics(): Promise<SafeAuthDiagnosticsResul
     failingCode,
     checks: {
       firebaseAdminConfigured: isFirebaseAdminConfigured(),
-      firebaseAdminInitialized: Boolean(adminAuth),
+      firebaseAdminInitialized: Boolean(getAdminAuth()),
       adminAuthPolicyConfigured: adminUidSet || adminEmailSet,
       sessionSecretConfigured: secret.length > 0,
       sessionSecretLengthValid: secret.length >= MIN_SESSION_SECRET_LENGTH,

@@ -5,6 +5,7 @@ import { isMongoDbConfigured } from '@/lib/mongodb/client';
 import { COLLECTIONS, getReadyCollection } from '@/lib/mongodb/collections';
 import { serverDataService } from '@/lib/services/serverDataService';
 import { isValidEntityId, isValidSlug, isSafeHttpOrRelativeUrl, sanitizeString } from '@/lib/auth/validation';
+import { paginateList } from '@/lib/utils/pagination';
 
 export const runtime = 'nodejs';
 
@@ -12,8 +13,14 @@ export async function GET(request: Request) {
   const guard = await guardAdminApi(request);
   if (!guard.ok) return guard.response;
 
-  const achievements = await serverDataService.getAchievements(false);
-  return noStoreJson({ success: true, achievements });
+  const { searchParams } = new URL(request.url);
+  const category = searchParams.get('category');
+  let achievements = await serverDataService.getAchievements(false);
+  if (category) {
+    achievements = achievements.filter((a) => a.category === category);
+  }
+  const paged = paginateList(achievements, request.url);
+  return noStoreJson({ success: true, achievements: paged.items, pagination: paged.pagination });
 }
 
 export async function POST(request: Request) {

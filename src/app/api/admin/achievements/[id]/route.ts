@@ -9,7 +9,7 @@ export async function DELETE(
   request: Request,
   { params }: { params: { id: string } }
 ) {
-  const guard = await guardAdminApi(request);
+  const guard = await guardAdminApi(request, { minRole: 'Admin' });
   if (!guard.ok) return guard.response;
 
   try {

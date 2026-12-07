@@ -5,7 +5,7 @@ import { seedMongoDatabaseData } from '@/lib/services/seed.service';
 export const runtime = 'nodejs';
 
 export async function POST(request: Request) {
-  const guard = await guardAdminApi(request);
+  const guard = await guardAdminApi(request, { minRole: 'Super Admin' });
   if (!guard.ok) return guard.response;
 
   try {

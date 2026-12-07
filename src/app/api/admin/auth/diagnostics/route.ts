@@ -9,7 +9,7 @@ export const runtime = 'nodejs';
  * Never exposes secrets, hashes, usernames, connection strings, or stack traces.
  */
 export async function GET(request: Request) {
-  const guard = await guardAdminApi(request);
+  const guard = await guardAdminApi(request, { minRole: 'Super Admin' });
   if (!guard.ok) return guard.response;
 
   const diagnostics = await runSafeAuthDiagnostics();

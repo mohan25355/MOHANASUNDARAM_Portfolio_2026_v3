@@ -5,7 +5,7 @@ import {
   ensureMongoIndexes,
   SCHEMA_VERSION_V1,
 } from '@/lib/mongodb/collections';
-import { adminRtdb, isFirebaseAdminConfigured } from '@/lib/firebase/admin';
+import { getAdminRtdb, isFirebaseAdminConfigured } from '@/lib/firebase/admin';
 import {
   INITIAL_PROFILE,
   INITIAL_PROJECTS,
@@ -86,19 +86,20 @@ export const seedMongoDatabaseData = async (forceOverwrite = false): Promise<See
     let rtdbTestimonials: any[] = [];
     let rtdbSocials: any[] = [];
 
-    if (adminRtdb && isFirebaseAdminConfigured()) {
+    const rtdb = getAdminRtdb();
+    if (rtdb && isFirebaseAdminConfigured()) {
       try {
         const [pSnap, sSnap, projSnap, achSnap, ipSnap, jSnap, skSnap, tSnap, socSnap] =
           await Promise.all([
-            adminRtdb.ref('site/profile').get(),
-            adminRtdb.ref('site/homepageSections').get(),
-            adminRtdb.ref('projects').get(),
-            adminRtdb.ref('achievements').get(),
-            adminRtdb.ref('intellectualProperty').get(),
-            adminRtdb.ref('journey').get(),
-            adminRtdb.ref('skillCategories').get(),
-            adminRtdb.ref('testimonials').get(),
-            adminRtdb.ref('socialLinks').get(),
+            rtdb.ref('site/profile').get(),
+            rtdb.ref('site/homepageSections').get(),
+            rtdb.ref('projects').get(),
+            rtdb.ref('achievements').get(),
+            rtdb.ref('intellectualProperty').get(),
+            rtdb.ref('journey').get(),
+            rtdb.ref('skillCategories').get(),
+            rtdb.ref('testimonials').get(),
+            rtdb.ref('socialLinks').get(),
           ]);
 
         if (pSnap.exists()) rtdbProfile = pSnap.val();

@@ -4,6 +4,7 @@ import { isMongoDbConfigured } from '@/lib/mongodb/client';
 import { COLLECTIONS, getReadyCollection } from '@/lib/mongodb/collections';
 import { serverDataService } from '@/lib/services/serverDataService';
 import { isValidEntityId } from '@/lib/auth/validation';
+import { paginateList } from '@/lib/utils/pagination';
 
 export const runtime = 'nodejs';
 
@@ -11,8 +12,14 @@ export async function GET(request: Request) {
   const guard = await guardAdminApi(request);
   if (!guard.ok) return guard.response;
 
-  const messages = await serverDataService.getContactMessages();
-  return noStoreJson({ success: true, messages });
+  const { searchParams } = new URL(request.url);
+  const unreadOnly = searchParams.get('unreadOnly') === 'true';
+  let messages = await serverDataService.getContactMessages();
+  if (unreadOnly) {
+    messages = messages.filter((m) => !m.read);
+  }
+  const paged = paginateList(messages, request.url);
+  return noStoreJson({ success: true, messages: paged.items, pagination: paged.pagination });
 }
 
 export async function PATCH(request: Request) {
@@ -45,7 +52,7 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const guard = await guardAdminApi(request);
+  const guard = await guardAdminApi(request, { minRole: 'Admin' });
   if (!guard.ok) return guard.response;
 
   try {

@@ -19,7 +19,7 @@ export async function GET(request: Request) {
 }
 
 export async function PUT(request: Request) {
-  const guard = await guardAdminApi(request);
+  const guard = await guardAdminApi(request, { minRole: 'Admin' });
   if (!guard.ok) return guard.response;
 
   try {

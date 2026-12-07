@@ -5,6 +5,7 @@ import { isMongoDbConfigured } from '@/lib/mongodb/client';
 import { COLLECTIONS, getReadyCollection } from '@/lib/mongodb/collections';
 import { serverDataService } from '@/lib/services/serverDataService';
 import { isValidEntityId, sanitizeString } from '@/lib/auth/validation';
+import { paginateList } from '@/lib/utils/pagination';
 
 export const runtime = 'nodejs';
 
@@ -14,8 +15,14 @@ export async function GET(request: Request) {
   const guard = await guardAdminApi(request);
   if (!guard.ok) return guard.response;
 
-  const experience = await serverDataService.getExperience();
-  return noStoreJson({ success: true, experience });
+  const { searchParams } = new URL(request.url);
+  const type = searchParams.get('type');
+  let experience = await serverDataService.getExperience();
+  if (type) {
+    experience = experience.filter((e) => e.type === type);
+  }
+  const paged = paginateList(experience, request.url);
+  return noStoreJson({ success: true, experience: paged.items, pagination: paged.pagination });
 }
 
 export async function POST(request: Request) {
@@ -81,7 +88,7 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const guard = await guardAdminApi(request);
+  const guard = await guardAdminApi(request, { minRole: 'Admin' });
   if (!guard.ok) return guard.response;
 
   try {

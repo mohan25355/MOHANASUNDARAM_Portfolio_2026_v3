@@ -15,6 +15,9 @@ const cspDirectives = [
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  experimental: {
+    serverComponentsExternalPackages: ['firebase-admin', 'mongodb'],
+  },
   images: {
     remotePatterns: [
       {

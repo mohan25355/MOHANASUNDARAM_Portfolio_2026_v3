@@ -2,6 +2,7 @@ import {
   verifyAdminSession,
   verifyFirebaseIdTokenAndAuthorize,
   createAdminSession,
+  refreshSessionCookieIfNeeded,
   getAdminCookieOptions,
   diagnoseAuthConfig,
 } from '@/lib/auth/session';
@@ -16,17 +17,37 @@ import { verifyCsrfOrigin, noStoreJson } from '@/lib/auth/csrf';
 export const runtime = 'nodejs';
 
 export async function GET() {
-  const session = await verifyAdminSession();
-  if (!session) {
+  try {
+    const session = await verifyAdminSession();
+    if (!session) {
+      return noStoreJson({ authenticated: false }, { status: 401 });
+    }
+
+    const refreshed = await refreshSessionCookieIfNeeded(session);
+    const res = noStoreJson({
+      authenticated: true,
+      uid: session.uid,
+      email: session.email,
+      role: session.role,
+      expiresAt: (refreshed?.expiresAt || session.expiresAt).toISOString(),
+    });
+
+    if (refreshed) {
+      res.cookies.set(
+        ADMIN_SESSION_COOKIE,
+        refreshed.cookieValue,
+        getAdminCookieOptions(SESSION_TTL_SECONDS)
+      );
+    }
+
+    return res;
+  } catch (err) {
+    console.error(
+      '[Auth Session GET] Unexpected error:',
+      err instanceof Error ? `${err.name}: ${err.message}` : 'UnknownError'
+    );
     return noStoreJson({ authenticated: false }, { status: 401 });
   }
-
-  return noStoreJson({
-    authenticated: true,
-    uid: session.uid,
-    email: session.email,
-    expiresAt: session.expiresAt.toISOString(),
-  });
 }
 
 export async function POST(request: Request) {
@@ -146,6 +167,7 @@ export async function POST(request: Request) {
       const created = await createAdminSession({
         uid: authResult.uid,
         email: authResult.email,
+        role: authResult.role,
       });
       cookieValue = created.cookieValue;
     } catch (sessErr) {

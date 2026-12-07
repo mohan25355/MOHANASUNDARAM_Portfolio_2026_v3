@@ -1,7 +1,7 @@
 import 'server-only';
 import crypto from 'crypto';
 import { cookies } from 'next/headers';
-import { adminAuth, isFirebaseAdminConfigured } from '@/lib/firebase/admin';
+import { getAdminAuth, isFirebaseAdminConfigured } from '@/lib/firebase/admin';
 import { getMongoDb, isMongoDbConfigured } from '@/lib/mongodb/client';
 import { COLLECTIONS, getReadyCollection } from '@/lib/mongodb/collections';
 import {
@@ -11,6 +11,7 @@ import {
   SESSION_TTL_SECONDS,
 } from './constants';
 import { parseSessionToken } from './edgeSession';
+import { AdminRole, normalizeAdminRole } from './roles';
 
 export type AuthDiagnosticCode =
   | 'FIREBASE_ADMIN_CONFIG_MISSING'
@@ -25,6 +26,7 @@ export type AuthDiagnosticCode =
 export interface AdminSessionInfo {
   uid: string;
   email: string;
+  role: AdminRole;
   sidHash: string;
   expiresAt: Date;
 }
@@ -36,7 +38,7 @@ export interface AuthConfigDiagnosis {
 }
 
 export type FirebaseTokenAuthResult =
-  | { ok: true; uid: string; email: string }
+  | { ok: true; uid: string; email: string; role: AdminRole }
   | { ok: false; status: 401 | 403 | 503; error: string; code?: string };
 
 function stripSurroundingQuotes(value: string): string {
@@ -68,7 +70,7 @@ export function diagnoseAuthConfig(): AuthConfigDiagnosis {
   if (!isFirebaseAdminConfigured()) {
     return { configured: false, code: 'FIREBASE_ADMIN_CONFIG_MISSING', detail: 'FIREBASE_ADMIN_*' };
   }
-  if (!adminAuth) {
+  if (!getAdminAuth()) {
     return { configured: false, code: 'FIREBASE_ADMIN_INIT_FAILURE', detail: 'adminAuth_null' };
   }
   const hasUidPolicy = Boolean(getConfiguredAdminUid());
@@ -116,7 +118,8 @@ export async function verifyFirebaseIdTokenAndAuthorize(
   idToken: string
 ): Promise<FirebaseTokenAuthResult> {
   const diag = diagnoseAuthConfig();
-  if (!diag.configured || !adminAuth) {
+  const firebaseAuth = getAdminAuth();
+  if (!diag.configured || !firebaseAuth) {
     return {
       ok: false,
       status: 503,
@@ -128,7 +131,7 @@ export async function verifyFirebaseIdTokenAndAuthorize(
   let decoded: any;
   try {
     // checkRevoked = true rejects tokens for disabled or revoked accounts
-    decoded = await adminAuth.verifyIdToken(idToken, true);
+    decoded = await firebaseAuth.verifyIdToken(idToken, true);
   } catch (err: any) {
     console.warn(
       '[Firebase Auth] ID token verification failed:',
@@ -155,31 +158,15 @@ export async function verifyFirebaseIdTokenAndAuthorize(
     };
   }
 
-  // Explicit server-side administrator authorization policy (fail-closed)
   const expectedUid = getConfiguredAdminUid();
   const expectedEmail = getConfiguredAdminEmail();
+  const matchesEnvUid = Boolean(expectedUid && constantTimeEqualStrings(verifiedUid, expectedUid));
+  const matchesEnvEmail = Boolean(
+    expectedEmail && verifiedEmail && constantTimeEqualStrings(verifiedEmail, expectedEmail)
+  );
 
-  if (expectedUid && !constantTimeEqualStrings(verifiedUid, expectedUid)) {
-    return {
-      ok: false,
-      status: 403,
-      error: 'Unauthorized administrator account.',
-      code: 'UID_MISMATCH',
-    };
-  }
-
-  if (expectedEmail) {
-    if (!verifiedEmail || !constantTimeEqualStrings(verifiedEmail, expectedEmail)) {
-      return {
-        ok: false,
-        status: 403,
-        error: 'Unauthorized administrator account.',
-        code: 'EMAIL_MISMATCH',
-      };
-    }
-  }
-
-  // Also check MongoDB admins collection for explicit deactivation or RBAC policy
+  // If explicit owner policy env vars are configured, reject mismatches immediately unless DB grants RBAC admin
+  let assignedRole: AdminRole = 'Editor';
   try {
     const adminsCol = await getReadyCollection(COLLECTIONS.ADMINS);
     const existingAdmin = await adminsCol.findOne({
@@ -198,14 +185,33 @@ export async function verifyFirebaseIdTokenAndAuthorize(
       };
     }
 
-    const matchesPolicy = Boolean(
-      (expectedUid && constantTimeEqualStrings(verifiedUid, expectedUid)) ||
-        (expectedEmail && verifiedEmail && constantTimeEqualStrings(verifiedEmail, expectedEmail)) ||
-        decoded?.admin === true ||
-        (existingAdmin && existingAdmin.active === true && existingAdmin.role === 'owner')
-    );
+    const dbRole = existingAdmin ? normalizeAdminRole(existingAdmin.role) : null;
+    const claimRole =
+      decoded?.admin === true
+        ? normalizeAdminRole(decoded?.role) || 'Admin'
+        : null;
 
-    if (!matchesPolicy) {
+    const isEnvOwner = Boolean(
+      (expectedUid && expectedEmail && matchesEnvUid && matchesEnvEmail) ||
+        (expectedUid && !expectedEmail && matchesEnvUid) ||
+        (!expectedUid && expectedEmail && matchesEnvEmail)
+    );
+    const isDbAdmin = Boolean(existingAdmin && existingAdmin.active === true && dbRole !== null);
+    const isClaimAdmin = Boolean(claimRole !== null);
+
+    // Prevent mismatched env UID/email overrides when env policy restricts owner identity unless explicitly in admins collection
+    if ((expectedUid && !matchesEnvUid) || (expectedEmail && !matchesEnvEmail)) {
+      if (!isDbAdmin && !isClaimAdmin) {
+        return {
+          ok: false,
+          status: 403,
+          error: 'Unauthorized administrator account.',
+          code: expectedUid && !matchesEnvUid ? 'UID_MISMATCH' : 'EMAIL_MISMATCH',
+        };
+      }
+    }
+
+    if (!isEnvOwner && !isDbAdmin && !isClaimAdmin) {
       return {
         ok: false,
         status: 403,
@@ -214,7 +220,8 @@ export async function verifyFirebaseIdTokenAndAuthorize(
       };
     }
 
-    // Idempotently record/refresh verified owner identity in MongoDB admins collection
+    assignedRole = isEnvOwner ? 'Super Admin' : dbRole || claimRole || 'Editor';
+
     const now = new Date();
     await adminsCol.updateOne(
       { uid: verifiedUid },
@@ -222,7 +229,7 @@ export async function verifyFirebaseIdTokenAndAuthorize(
         $set: {
           uid: verifiedUid,
           email: verifiedEmail || existingAdmin?.email || '',
-          role: 'owner',
+          role: assignedRole,
           active: true,
           lastLoginAt: now,
           updatedAt: now,
@@ -250,12 +257,14 @@ export async function verifyFirebaseIdTokenAndAuthorize(
     ok: true,
     uid: verifiedUid,
     email: verifiedEmail,
+    role: assignedRole,
   };
 }
 
 export async function createAdminSession(identity: {
   uid: string;
   email: string;
+  role: AdminRole;
 }): Promise<{ cookieValue: string; expiresAt: Date }> {
   const diag = diagnoseAuthConfig();
   if (!diag.configured) {
@@ -274,6 +283,7 @@ export async function createAdminSession(identity: {
     sidHash,
     uid: identity.uid,
     email: identity.email.trim().toLowerCase(),
+    role: identity.role,
     createdAt: now,
     expiresAt,
     revokedAt: null,
@@ -338,27 +348,75 @@ export async function verifyAdminSession(): Promise<AdminSessionInfo | null> {
     const sessionEmail =
       typeof sessionDoc.email === 'string' ? sessionDoc.email.trim().toLowerCase() : '';
 
-    if (expectedUid && !constantTimeEqualStrings(sessionUid, expectedUid)) {
-      return null;
-    }
-    if (expectedEmail && (!sessionEmail || !constantTimeEqualStrings(sessionEmail, expectedEmail))) {
-      return null;
-    }
-
     const adminsCol = await getReadyCollection(COLLECTIONS.ADMINS);
     const adminDoc = await adminsCol.findOne({ uid: sessionUid });
     if (adminDoc && adminDoc.active === false) {
       return null;
     }
 
+    const isEnvOwner = Boolean(
+      (!expectedUid || constantTimeEqualStrings(sessionUid, expectedUid)) &&
+        (!expectedEmail || (sessionEmail && constantTimeEqualStrings(sessionEmail, expectedEmail))) &&
+        (expectedUid || expectedEmail)
+    );
+    const role: AdminRole | null =
+      (adminDoc ? normalizeAdminRole(adminDoc.role) : null) ||
+      normalizeAdminRole(sessionDoc.role) ||
+      (isEnvOwner ? 'Super Admin' : null);
+
+    if (!role) {
+      return null;
+    }
+
+    if (!isEnvOwner && (!adminDoc || adminDoc.active !== true)) {
+      return null;
+    }
+
     return {
       uid: sessionUid,
       email: sessionEmail,
+      role,
       sidHash,
       expiresAt: new Date(sessionDoc.expiresAt),
     };
   } catch (err) {
     console.error('[Auth] Session verification error:', err instanceof Error ? err.name : 'UnknownError');
+    return null;
+  }
+}
+
+export async function refreshSessionCookieIfNeeded(
+  session: AdminSessionInfo
+): Promise<{ cookieValue: string; expiresAt: Date } | null> {
+  try {
+    const remainingMs = session.expiresAt.getTime() - Date.now();
+    // Refresh only when less than half of the 8h window remains
+    if (remainingMs > SESSION_TTL_MS / 2) return null;
+
+    const secret = getSessionSecret();
+    if (!secret || secret.length < MIN_SESSION_SECRET_LENGTH) return null;
+
+    const cookieStore = cookies();
+    const rawCookie = cookieStore.get(ADMIN_SESSION_COOKIE)?.value;
+    const parsed = parseSessionToken(rawCookie);
+    if (!parsed) return null;
+
+    const newExpiresAtMs = Date.now() + SESSION_TTL_MS;
+    const newExpiresAt = new Date(newExpiresAtMs);
+    const sessionsCol = await getReadyCollection(COLLECTIONS.ADMIN_SESSIONS);
+    const res = await sessionsCol.updateOne(
+      { sidHash: session.sidHash, revokedAt: null },
+      { $set: { expiresAt: newExpiresAt } }
+    );
+    if (res.matchedCount === 0) return null;
+
+    const payload = `${parsed.sid}.${newExpiresAtMs}`;
+    const signature = signPayload(payload, secret);
+    return {
+      cookieValue: `${payload}.${signature}`,
+      expiresAt: newExpiresAt,
+    };
+  } catch {
     return null;
   }
 }
@@ -380,8 +438,9 @@ export async function revokeCurrentAdminSession(): Promise<void> {
       { $set: { revokedAt: new Date() } }
     );
 
-    if (doc?.uid && adminAuth) {
-      await adminAuth.revokeRefreshTokens(doc.uid).catch(() => {});
+    const firebaseAuth = getAdminAuth();
+    if (doc?.uid && firebaseAuth) {
+      await firebaseAuth.revokeRefreshTokens(doc.uid).catch(() => {});
     }
   } catch (err) {
     console.error('[Auth] Session revocation warning:', err instanceof Error ? err.name : 'UnknownError');
