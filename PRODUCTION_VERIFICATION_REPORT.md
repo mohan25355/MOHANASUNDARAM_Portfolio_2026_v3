@@ -43,18 +43,33 @@ Executed against the built Next.js production server prior to git commit/push:
 
 ---
 
-## 3. Live Production Infrastructure Probe (`https://www.mohanasundaram.site`)
+## 3. Live Production Verification (`https://www.mohanasundaram.site`, Commit `da7d864`)
 
-| Check | Status Code | Observed Result |
+Executed against live Vercel Production after deploying commit `da7d864`:
+
+| Endpoint / Check | Live Status | Observed Result |
 |---|---|---|
-| `GET https://www.mohanasundaram.site/api/health` | `200` | `{"ok":true,"checks":{"mongodb":{"ok":true,"code":null},"firebaseAdmin":{"ok":true,"code":null},"authConfig":{"ok":true,"code":null}}}` (queried pre-push on existing deployment). |
+| `GET /api/health` | `200` | `{"ok":true,"checks":{"mongodb":{"ok":true,"code":null},"firebaseAdmin":{"ok":true,"code":null},"authConfig":{"ok":true,"code":null}}}` |
+| `GET /` | `200` | Includes `202541061145 A` & `466085-001`, excludes placeholder testimonials (`PASS`). |
+| `GET /about` | `200` | Includes visible AEO Q&A section and matching `FAQPage` JSON-LD (`PASS`). |
+| `GET /projects` | `200` | Public projects listing loads cleanly (`PASS`). |
+| `GET /projects/ecovision-ai` | `200` | Includes `CreativeWork` JSON-LD and case study metadata (`PASS`). |
+| `GET /achievements` | `200` | Renders Intellectual Property section + Competitions & Certificates (`PASS`). |
+| `GET /intellectual-property/anti-malpractice-paper-detection-device` | `200` | Renders `466085-001`, `Class 10-05`, and `Mohanasundaram B` (`PASS`). |
+| `GET /sitemap.xml` | `200` | Includes project, achievement, and IP detail URLs (`PASS`). |
+| `GET /llms.txt` | `200` | Includes `Currently Learning` skills and `466085-001` after `SCHEMA_VERSION_V2` migration (`PASS`). |
+| `GET /robots.txt` | `200` | Allows `/` and disallows `/admin/` & `/api/admin/` (`PASS`). |
+| `GET /certificates` | `308` | Redirects permanently to `/achievements`. |
+| `GET /api/admin/messages` (unauthenticated) | `401` | Protected by Edge middleware before route resolution (obsolete route removed). |
+| `GET /api/admin/intellectual-property` (unauthenticated) | `401` | Protected by Edge middleware & RBAC guard. |
+| `GET /non-existent-test-page-123` | `404` | Custom 404 page returned. |
 
 ---
 
-## 4. Scope Notes & Checks Pending Live Deployment / Credentials
+## 4. Scope Notes & Manual Interactive Checks Remaining
 
-Because `.env.local` is not stored on the local workstation (`env.local=False`) and authenticated Firebase Admin UI login credentials were not provided interactively during this local verification pass:
-- **Live post-deploy checks pending Vercel deployment of commit**:
-  - Re-verify live HTTPS responses on `https://www.mohanasundaram.site` after pushing to `origin/main` (including `/intellectual-property/*`, `/sitemap.xml`, `/llms.txt`, `/about` FAQPage schema, and EmailJS delivery on `/contact`).
-  - Authenticated Admin CMS CRUD end-to-end verification in live production (`POST /api/auth/session`, GridFS upload, IP/Project/Achievement/Skills/Profile persistence against live MongoDB Atlas).
-  - Real browser Lighthouse Performance & Accessibility score measurement against the newly deployed Vercel build.
+Because authenticated owner credentials for Firebase Login and live EmailJS form submission tests require interactive browser actions or owner credentials:
+- **Interactive browser checks recommended for owner follow-up**:
+  - Sign into `https://www.mohanasundaram.site/admin/login`, test live CRUD saves & GridFS uploads across Projects, Achievements, Intellectual Property, Skills Matrix, and Profile, and verify changes persist on refresh.
+  - Submit a test inquiry through `https://www.mohanasundaram.site/contact` to confirm live EmailJS inbox delivery.
+  - Run Chrome DevTools / Lighthouse Performance & Accessibility audit on mobile & desktop profiles against `https://www.mohanasundaram.site`.
