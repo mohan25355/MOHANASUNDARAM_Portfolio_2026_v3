@@ -17,7 +17,6 @@ import {
   Sparkles,
   FileCheck,
 } from 'lucide-react';
-import { dataService } from '@/lib/services/dataService';
 import { Achievement, Project } from '@/types';
 
 interface EditAchievementPageProps {
@@ -40,9 +39,17 @@ export default function EditAchievementPage({ params }: EditAchievementPageProps
   useEffect(() => {
     async function loadData() {
       setIsLoading(true);
-      const achList = await dataService.getAchievements(false);
+      const [achRes, projRes] = await Promise.all([
+        fetch('/api/admin/achievements'),
+        fetch('/api/admin/projects'),
+      ]);
+
+      const achData = achRes.ok ? await achRes.json() : { achievements: [] };
+      const projData = projRes.ok ? await projRes.json() : { projects: [] };
+
+      const achList: Achievement[] = achData.achievements || [];
       const target = achList.find((a) => a.id === params.id || a.slug === params.id);
-      const proj = await dataService.getProjects(false);
+      const proj: Project[] = projData.projects || [];
 
       setAllProjects(proj);
       if (target) {

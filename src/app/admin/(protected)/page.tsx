@@ -18,8 +18,7 @@ import {
   Sparkles,
   Image as ImageIcon,
 } from 'lucide-react';
-import { dataService } from '@/lib/services/dataService';
-import { Profile, Project, Achievement, ExperienceItem, IntellectualPropertyRecord } from '@/types';
+import { Profile, Project, Achievement, ExperienceItem } from '@/types';
 import { ProjectImageUploader } from '@/components/admin/ProjectImageUploader';
 import { DeleteConfirmationModal } from '@/components/admin/DeleteConfirmationModal';
 
@@ -119,10 +118,28 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     async function loadAdminData() {
-      const p = await dataService.getProfile();
-      const proj = await dataService.getProjects(false);
-      const ach = await dataService.getAchievements(false);
-      const exp = await dataService.getExperience();
+      const [profRes, projRes, achRes, journeyRes] = await Promise.all([
+        fetch('/api/admin/profile'),
+        fetch('/api/admin/projects'),
+        fetch('/api/admin/achievements'),
+        fetch('/api/admin/journey'),
+      ]);
+
+      if (profRes.status === 401 || projRes.status === 401) {
+        router.replace('/admin/login');
+        return;
+      }
+
+      const profData = profRes.ok ? await profRes.json() : null;
+      const projData = projRes.ok ? await projRes.json() : null;
+      const achData = achRes.ok ? await achRes.json() : null;
+      const journeyData = journeyRes.ok ? await journeyRes.json() : null;
+
+      const p: Profile | null = profData?.profile || null;
+      const proj: Project[] = projData?.projects || [];
+      const ach: Achievement[] = achData?.achievements || [];
+      const exp: ExperienceItem[] = journeyData?.experience || [];
+
       setProfile(p);
       if (p) {
         setProfileForm({
@@ -143,7 +160,7 @@ export default function AdminDashboardPage() {
       setExperiences(exp);
     }
     loadAdminData();
-  }, []);
+  }, [router]);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -166,16 +183,25 @@ export default function AdminDashboardPage() {
         },
       };
 
-      const updated = await dataService.updateProfile({
-        name: profileForm.name,
-        college: profileForm.college,
-        degree: profileForm.degree,
-        cgpa: Number(profileForm.cgpa),
-        email: profileForm.email.trim(),
-        contact: updatedContact,
+      const res = await fetch('/api/admin/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: profileForm.name,
+          college: profileForm.college,
+          degree: profileForm.degree,
+          cgpa: Number(profileForm.cgpa),
+          email: profileForm.email.trim(),
+          contact: updatedContact,
+        }),
       });
 
-      setProfile(updated);
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to save profile');
+      }
+
+      setProfile(data.profile);
       setProfileSaveMsg('Contact & Profile Information Saved to Firebase RTDB!');
     } catch (err: any) {
       setProfileSaveMsg(`Failed to save profile: ${err.message || err}`);
@@ -207,7 +233,8 @@ export default function AdminDashboardPage() {
 
   const handleLogout = async () => {
     await fetch('/api/auth/logout', { method: 'POST' });
-    router.push('/admin/login');
+    router.replace('/admin/login');
+    router.refresh();
   };
 
   const navItems = [

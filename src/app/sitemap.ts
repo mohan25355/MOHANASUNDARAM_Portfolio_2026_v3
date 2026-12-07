@@ -1,11 +1,11 @@
 import { MetadataRoute } from 'next';
-import { dataService } from '@/lib/services/dataService';
+import { serverDataService } from '@/lib/services/serverDataService';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = 'https://mohanasundaram.dev';
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://mohanasundaram-portfolio-2026-v3.vercel.app';
 
-  const projects = await dataService.getProjects(true);
-  const achievements = await dataService.getAchievements(true);
+  const projects = await serverDataService.getProjects(true);
+  const achievements = await serverDataService.getAchievements(true);
 
   const projectUrls = projects.map((p) => ({
     url: `${baseUrl}/projects/${p.slug}`,

@@ -1,31 +1,33 @@
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
-import { getAuth, Auth } from 'firebase/auth';
 import { getDatabase, Database } from 'firebase/database';
 
 const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || 'AIzaSyCGQVkyyjWrMKwE9f8IiA0yeO1ss3YdQuQ',
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || 'portfolio-ms-2026.firebaseapp.com',
-  databaseURL: process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL || 'https://portfolio-ms-2026-default-rtdb.asia-southeast1.firebasedatabase.app',
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'portfolio-ms-2026',
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '600954928960',
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || '1:600954928960:web:815e7d9405f56f6c2f84a5',
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || '',
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || '',
+  databaseURL: process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL || '',
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || '',
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || '',
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || '',
 };
 
 export const isFirebaseConfigured = (): boolean => {
-  return Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
+  return Boolean(
+    firebaseConfig.apiKey &&
+    firebaseConfig.projectId &&
+    firebaseConfig.databaseURL
+  );
 };
 
-let app: FirebaseApp;
-let auth: Auth;
-let rtdb: Database;
+let app: FirebaseApp | null = null;
+let rtdb: Database = null as unknown as Database;
 
-if (getApps().length > 0) {
-  app = getApp();
-} else {
-  app = initializeApp(firebaseConfig);
+if (isFirebaseConfigured()) {
+  if (getApps().length > 0) {
+    app = getApp();
+  } else {
+    app = initializeApp(firebaseConfig);
+  }
+  rtdb = getDatabase(app);
 }
 
-auth = getAuth(app);
-rtdb = getDatabase(app);
-
-export { app, auth, rtdb };
+export { app, rtdb };

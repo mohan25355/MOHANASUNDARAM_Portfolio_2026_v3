@@ -12,6 +12,10 @@
       ".read": true,
       ".write": false
     },
+    "intellectualProperty": {
+      ".read": true,
+      ".write": false
+    },
     "journey": {
       ".read": true,
       ".write": false

@@ -1,66 +1,100 @@
-import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import { requireAdmin } from '@/lib/firebase/authServer';
-import { adminRtdb } from '@/lib/firebase/admin';
+import { guardAdminApi } from '@/lib/auth/adminApiHelper';
+import { noStoreJson } from '@/lib/auth/csrf';
+import { adminRtdb, isFirebaseAdminConfigured } from '@/lib/firebase/admin';
+import { serverDataService } from '@/lib/services/serverDataService';
+import { isValidEntityId, isSafeHttpOrRelativeUrl, sanitizeString } from '@/lib/auth/validation';
+
+export const runtime = 'nodejs';
+
+export async function GET(request: Request) {
+  const guard = await guardAdminApi(request);
+  if (!guard.ok) return guard.response;
+
+  const projects = await serverDataService.getProjects(false);
+  return noStoreJson({ success: true, projects });
+}
 
 export async function POST(request: Request) {
-  try {
-    await requireAdmin();
-    const body = await request.json();
-    const projectData = body.project || body;
+  const guard = await guardAdminApi(request);
+  if (!guard.ok) return guard.response;
 
-    if (!projectData || !projectData.id) {
-      return NextResponse.json({ error: 'Invalid project data or missing project ID' }, { status: 400 });
+  try {
+    if (!adminRtdb || !isFirebaseAdminConfigured()) {
+      return noStoreJson(
+        { error: 'DATABASE_UNAVAILABLE: Firebase Admin RTDB is not configured.' },
+        { status: 503 }
+      );
+    }
+
+    const body = await request.json().catch(() => null);
+    const projectData = (body as any)?.project || body;
+
+    if (!projectData || typeof projectData !== 'object' || !isValidEntityId(projectData.id)) {
+      return noStoreJson({ error: 'Invalid project data or project ID' }, { status: 400 });
+    }
+
+    const title = sanitizeString(projectData.title, 200);
+    const slug = sanitizeString(projectData.slug, 120);
+    if (!title || !slug) {
+      return noStoreJson({ error: 'Project title and slug are required' }, { status: 400 });
+    }
+
+    if (
+      !isSafeHttpOrRelativeUrl(projectData.liveDemoUrl) ||
+      !isSafeHttpOrRelativeUrl(projectData.githubUrl) ||
+      !isSafeHttpOrRelativeUrl(projectData.caseStudyUrl) ||
+      !isSafeHttpOrRelativeUrl(projectData.coverImageUrl) ||
+      !isSafeHttpOrRelativeUrl(projectData.coverImage)
+    ) {
+      return noStoreJson({ error: 'Invalid URL in project fields' }, { status: 400 });
     }
 
     const updated = {
       ...projectData,
+      title,
+      slug,
       updatedAt: new Date().toISOString(),
-      publishedAt: projectData.published ? projectData.publishedAt || new Date().toISOString() : undefined,
+      publishedAt: projectData.published ? projectData.publishedAt || new Date().toISOString() : null,
     };
 
-    if (adminRtdb) {
-      await adminRtdb.ref(`projects/${projectData.id}`).set(updated);
-    }
+    await adminRtdb.ref(`projects/${projectData.id}`).set(updated);
 
     revalidatePath('/');
     revalidatePath('/projects');
-    if (updated.slug) {
-      revalidatePath(`/projects/${updated.slug}`);
-    }
+    revalidatePath(`/projects/${updated.slug}`);
+    revalidatePath('/sitemap.xml');
 
-    return NextResponse.json({ success: true, project: updated });
+    return noStoreJson({ success: true, project: updated });
   } catch (error: any) {
-    console.error('[Admin Save Project API Error]:', error);
-    if (error?.message === 'UNAUTHORIZED_ADMIN') {
-      return NextResponse.json({ error: 'Forbidden. Unauthorized admin.' }, { status: 403 });
-    }
-    return NextResponse.json({ error: error?.message || 'Internal server error' }, { status: 500 });
+    console.error('[Admin Save Project API Error]:', error?.message || 'Unknown error');
+    return noStoreJson({ error: 'Internal server error' }, { status: 500 });
   }
 }
 
 export async function DELETE(request: Request) {
+  const guard = await guardAdminApi(request);
+  if (!guard.ok) return guard.response;
+
   try {
-    await requireAdmin();
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
 
-    if (!id) {
-      return NextResponse.json({ error: 'INVALID_ENTITY_ID: Project ID required' }, { status: 400 });
+    if (!isValidEntityId(id)) {
+      return noStoreJson({ error: 'INVALID_ENTITY_ID: Valid project ID required' }, { status: 400 });
     }
 
     const { deleteProjectServer } = await import('@/lib/services/deletion.service');
     const result = await deleteProjectServer(id);
-    return NextResponse.json(result);
+    return noStoreJson(result);
   } catch (error: any) {
-    console.error('[Admin Delete Project API Error]:', error);
     const msg = error?.message || '';
-    if (msg === 'UNAUTHORIZED_ADMIN') {
-      return NextResponse.json({ error: 'FORBIDDEN: Unauthorized admin session' }, { status: 403 });
-    }
     if (msg.startsWith('PROJECT_NOT_FOUND')) {
-      return NextResponse.json({ error: msg }, { status: 404 });
+      return noStoreJson({ error: msg }, { status: 404 });
     }
-    return NextResponse.json({ error: msg || 'DATABASE_DELETE_FAILED' }, { status: 500 });
+    if (msg.startsWith('DATABASE_ERROR')) {
+      return noStoreJson({ error: msg }, { status: 503 });
+    }
+    return noStoreJson({ error: 'DATABASE_DELETE_FAILED' }, { status: 500 });
   }
 }

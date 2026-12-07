@@ -1,5 +1,5 @@
-import { NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/firebase/authServer';
+import { guardAdminApi } from '@/lib/auth/adminApiHelper';
+import { noStoreJson } from '@/lib/auth/csrf';
 import { getMongoDb, isMongoDbConfigured } from '@/lib/mongodb/client';
 import { getGridFSBucket } from '@/lib/mongodb/gridfs';
 import { ObjectId } from 'mongodb';
@@ -7,15 +7,19 @@ import { Readable } from 'stream';
 
 export const runtime = 'nodejs';
 
-export async function POST() {
-  try {
-    await requireAdmin();
+export async function POST(request: Request) {
+  const guard = await guardAdminApi(request);
+  if (!guard.ok) return guard.response;
 
+  try {
     if (!isMongoDbConfigured()) {
-      return NextResponse.json({
-        success: false,
-        message: 'MONGODB_URI is not set in environment variables.',
-      }, { status: 500 });
+      return noStoreJson(
+        {
+          success: false,
+          message: 'MONGODB_URI is not set in environment variables.',
+        },
+        { status: 503 }
+      );
     }
 
     const testResults = {
@@ -25,11 +29,9 @@ export async function POST() {
       gridFsDelete: false,
     };
 
-    // 1. Connect MongoDB
-    const db = await getMongoDb();
+    await getMongoDb();
     testResults.mongoDbAtlas = true;
 
-    // 2. Test GridFS Write
     const bucket = await getGridFSBucket();
     const testContent = Buffer.from(`GridFS Storage Self-Test — ${new Date().toISOString()}`);
     const uploadStream = bucket.openUploadStream('system-health-check.txt', {
@@ -46,7 +48,6 @@ export async function POST() {
     const testFileId = uploadStream.id;
     testResults.gridFsWrite = true;
 
-    // 3. Test GridFS Read
     const downloadStream = bucket.openDownloadStream(testFileId as ObjectId);
     const chunks: Buffer[] = [];
 
@@ -61,24 +62,16 @@ export async function POST() {
       testResults.gridFsRead = true;
     }
 
-    // 4. Test GridFS Delete
     await bucket.delete(testFileId as ObjectId);
     testResults.gridFsDelete = true;
 
-    return NextResponse.json({
+    return noStoreJson({
       success: true,
       timestamp: new Date().toISOString(),
       results: testResults,
       message: 'MongoDB Atlas & GridFS read/write/delete operational.',
     });
-  } catch (error: any) {
-    console.error('[Storage Self-Test Error]:', error);
-    if (error?.message === 'UNAUTHORIZED_ADMIN') {
-      return NextResponse.json({ error: 'Forbidden. Unauthorized admin.' }, { status: 403 });
-    }
-    return NextResponse.json(
-      { error: `GRIDFS_TEST_FAILED: ${error?.message || error}` },
-      { status: 500 }
-    );
+  } catch {
+    return noStoreJson({ error: 'GRIDFS_TEST_FAILED' }, { status: 500 });
   }
 }

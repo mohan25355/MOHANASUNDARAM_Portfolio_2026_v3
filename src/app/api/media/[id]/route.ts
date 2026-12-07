@@ -1,9 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
 import { getGridFSBucket } from '@/lib/mongodb/gridfs';
-import { Readable } from 'stream';
 
 export const runtime = 'nodejs';
+
+const SAFE_SERVED_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/avif',
+  'application/pdf',
+]);
 
 export async function GET(
   request: NextRequest,
@@ -25,29 +32,52 @@ export async function GET(
     }
 
     const fileDoc = files[0];
-    const contentType = (fileDoc.metadata as any)?.contentType || (fileDoc as any).contentType || 'application/octet-stream';
+    const rawContentType =
+      (fileDoc.metadata as any)?.contentType || (fileDoc as any).contentType || 'application/octet-stream';
+    const contentType = SAFE_SERVED_MIME_TYPES.has(rawContentType)
+      ? rawContentType
+      : 'application/octet-stream';
     const fileSize = fileDoc.length;
     const originalName = (fileDoc.metadata as any)?.originalName || fileDoc.filename || 'media';
     const sanitizedFilename = originalName.replace(/[^a-zA-Z0-9._-]/g, '_');
 
     const searchParams = request.nextUrl.searchParams;
-    const isDownload = searchParams.get('download') === 'true';
+    const isDownload = searchParams.get('download') === 'true' || contentType === 'application/octet-stream';
     const disposition = isDownload
       ? `attachment; filename="${sanitizedFilename}"`
       : `inline; filename="${sanitizedFilename}"`;
 
     const rangeHeader = request.headers.get('range');
 
-    // Handle HTTP Range Requests (e.g. for PDFs or streaming media)
     if (rangeHeader && !isDownload) {
-      const parts = rangeHeader.replace(/bytes=/, '').split('-');
-      const start = parseInt(parts[0], 10);
-      const end = parts[1] ? parseInt(parts[1], 10) : fileSize - 1;
-
-      if (start >= fileSize || end >= fileSize) {
+      const rangeMatch = /^bytes=(\d+)-(\d*)$/.exec(rangeHeader.trim());
+      if (!rangeMatch || fileSize <= 0) {
         return new NextResponse(null, {
           status: 416,
-          headers: { 'Content-Range': `bytes */${fileSize}` },
+          headers: {
+            'Content-Range': `bytes */${fileSize}`,
+            'X-Content-Type-Options': 'nosniff',
+          },
+        });
+      }
+
+      const start = Number(rangeMatch[1]);
+      const end = rangeMatch[2] !== '' ? Number(rangeMatch[2]) : fileSize - 1;
+
+      if (
+        !Number.isSafeInteger(start) ||
+        !Number.isSafeInteger(end) ||
+        start < 0 ||
+        end < start ||
+        start >= fileSize ||
+        end >= fileSize
+      ) {
+        return new NextResponse(null, {
+          status: 416,
+          headers: {
+            'Content-Range': `bytes */${fileSize}`,
+            'X-Content-Type-Options': 'nosniff',
+          },
         });
       }
 
@@ -71,11 +101,11 @@ export async function GET(
           'Content-Type': contentType,
           'Content-Disposition': disposition,
           'Cache-Control': 'public, max-age=31536000, immutable',
+          'X-Content-Type-Options': 'nosniff',
         },
       });
     }
 
-    // Full Stream Download
     const downloadStream = bucket.openDownloadStream(objectId);
 
     const webStream = new ReadableStream({
@@ -94,10 +124,10 @@ export async function GET(
         'Content-Disposition': disposition,
         'Cache-Control': 'public, max-age=31536000, immutable',
         'Accept-Ranges': 'bytes',
+        'X-Content-Type-Options': 'nosniff',
       },
     });
-  } catch (error: any) {
-    console.error('[Public Media Stream Error]:', error);
+  } catch {
     return NextResponse.json({ error: 'GRIDFS_STREAM_ERROR: Failed to stream media' }, { status: 500 });
   }
 }

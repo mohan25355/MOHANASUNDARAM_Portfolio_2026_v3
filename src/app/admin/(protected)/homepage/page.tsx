@@ -20,7 +20,6 @@ import {
   ExternalLink,
   Settings,
 } from 'lucide-react';
-import { dataService } from '@/lib/services/dataService';
 import { Project, Achievement, HomepageSectionConfig } from '@/types';
 import { ProjectImageUploader } from '@/components/admin/ProjectImageUploader';
 
@@ -34,12 +33,23 @@ export default function AdminHomepageManagerPage() {
 
   useEffect(() => {
     async function loadData() {
-      const sec = await dataService.getHomepageSections();
-      const proj = await dataService.getProjects(false);
-      const ach = await dataService.getAchievements(false);
-      setSections(sec);
-      setProjects(proj);
-      setAchievements(ach);
+      const [secRes, projRes, achRes] = await Promise.all([
+        fetch('/api/admin/homepage'),
+        fetch('/api/admin/projects'),
+        fetch('/api/admin/achievements'),
+      ]);
+      if (secRes.ok) {
+        const secData = await secRes.json();
+        setSections(secData.sections || {});
+      }
+      if (projRes.ok) {
+        const projData = await projRes.json();
+        setProjects(projData.projects || []);
+      }
+      if (achRes.ok) {
+        const achData = await achRes.json();
+        setAchievements(achData.achievements || []);
+      }
     }
     loadData();
   }, []);
@@ -49,7 +59,15 @@ export default function AdminHomepageManagerPage() {
     setStatusMsg('');
     try {
       const config = sections[sectionKey];
-      await dataService.updateHomepageSection(sectionKey, config);
+      const res = await fetch('/api/admin/homepage', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sectionKey, config }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to save section settings');
+      }
       setIsSaving(false);
       setStatusMsg(`✓ Saved ${sectionKey} section settings!`);
     } catch (err: any) {
@@ -58,28 +76,46 @@ export default function AdminHomepageManagerPage() {
     }
   };
 
+  const persistProjectUpdate = async (updated: Project) => {
+    setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+    const res = await fetch('/api/admin/projects', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ project: updated }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setStatusMsg(`Failed to update project: ${data.error || res.statusText}`);
+    }
+  };
+
+  const persistAchievementUpdate = async (updated: Achievement) => {
+    setAchievements((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+    const res = await fetch('/api/admin/achievements', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ achievement: updated }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setStatusMsg(`Failed to update achievement: ${data.error || res.statusText}`);
+    }
+  };
+
   const toggleProjectHomepage = async (project: Project, show: boolean) => {
-    const updated = { ...project, showOnHomepage: show };
-    setProjects((prev) => prev.map((p) => (p.id === project.id ? updated : p)));
-    await dataService.saveProject(updated);
+    await persistProjectUpdate({ ...project, showOnHomepage: show });
   };
 
   const updateProjectHomepageOrder = async (project: Project, newOrder: number) => {
-    const updated = { ...project, homepageOrder: newOrder };
-    setProjects((prev) => prev.map((p) => (p.id === project.id ? updated : p)));
-    await dataService.saveProject(updated);
+    await persistProjectUpdate({ ...project, homepageOrder: newOrder });
   };
 
   const toggleAchievementHomepage = async (achievement: Achievement, show: boolean) => {
-    const updated = { ...achievement, showOnHomepage: show };
-    setAchievements((prev) => prev.map((a) => (a.id === achievement.id ? updated : a)));
-    await dataService.saveAchievement(updated);
+    await persistAchievementUpdate({ ...achievement, showOnHomepage: show });
   };
 
   const updateAchievementHomepageOrder = async (achievement: Achievement, newOrder: number) => {
-    const updated = { ...achievement, homepageOrder: newOrder };
-    setAchievements((prev) => prev.map((a) => (a.id === achievement.id ? updated : a)));
-    await dataService.saveAchievement(updated);
+    await persistAchievementUpdate({ ...achievement, homepageOrder: newOrder });
   };
 
   const projectsConfig = sections['projects'] || {

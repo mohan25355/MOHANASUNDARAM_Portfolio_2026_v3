@@ -1,146 +1,181 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, ShieldAlert, Bug } from 'lucide-react';
-import { loginAdminClient, logoutAdminClient, Stage1AuthError } from '@/lib/firebase/auth';
+import { ArrowRight, ShieldAlert, Eye, EyeOff, Lock } from 'lucide-react';
 
 export default function AdminLoginPage() {
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [devDebugInfo, setDevDebugInfo] = useState<{ stage: string; detail: string } | null>(null);
+  const submittingRef = useRef(false);
   const router = useRouter();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (submittingRef.current || isLoading) return;
+
+    const trimmedUser = username.trim();
+    if (!trimmedUser || !password) {
+      setErrorMsg('Please enter both username and password.');
+      return;
+    }
+
+    submittingRef.current = true;
     setIsLoading(true);
     setErrorMsg('');
-    setDevDebugInfo(null);
 
     try {
-      // -------------------------------------------------------------
-      // STAGE 1: Firebase Authentication (Client SDK)
-      // -------------------------------------------------------------
-      let authResult;
-      try {
-        authResult = await loginAdminClient(email, password);
-      } catch (stage1Err: any) {
-        if (stage1Err instanceof Stage1AuthError) {
-          if (process.env.NODE_ENV !== 'production') {
-            setDevDebugInfo({ stage: 'Stage 1 — Firebase Client Auth', detail: stage1Err.code });
-          }
-        }
-        throw new Error('Authentication failed. Please check credentials.');
-      }
-
-      // -------------------------------------------------------------
-      // STAGE 2: CMS Authorization & Session Cookie Creation (Server API)
-      // -------------------------------------------------------------
-      const sessionRes = await fetch('/api/auth/session', {
+      const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idToken: authResult.idToken }),
+        body: JSON.stringify({
+          username: trimmedUser,
+          password,
+        }),
       });
 
-      const sessionData = await sessionRes.json();
+      const data = await res.json().catch(() => ({}));
 
-      if (!sessionRes.ok) {
-        await logoutAdminClient();
-
-        if (process.env.NODE_ENV !== 'production' && sessionData.detail) {
-          setDevDebugInfo({
-            stage: 'Stage 2 — CMS Authorization / Session Creation',
-            detail: sessionData.detail,
-          });
+      if (!res.ok) {
+        if (res.status === 429) {
+          setErrorMsg(
+            data.error || 'Too many failed login attempts. Please try again later.'
+          );
+        } else if (res.status === 503) {
+          setErrorMsg('Authentication service is temporarily unavailable.');
+        } else {
+          setErrorMsg('Invalid credentials.');
         }
-
-        throw new Error(sessionData.error || 'Unauthorized administrator account');
+        setIsLoading(false);
+        submittingRef.current = false;
+        return;
       }
 
+      setPassword('');
+      router.replace('/admin');
+      router.refresh();
+    } catch {
+      setErrorMsg('Unable to complete sign in. Please try again.');
       setIsLoading(false);
-      router.push('/admin');
-    } catch (err: any) {
-      setIsLoading(false);
-      setErrorMsg(err?.message || 'Authentication failed. Please check credentials.');
+      submittingRef.current = false;
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#080808] text-white flex items-center justify-center p-6 select-none">
-      <div className="w-full max-w-md bg-[#121212] border border-white/10 rounded-2xl p-8 shadow-2xl">
+    <div className="min-h-screen bg-[#080808] text-white flex items-center justify-center p-4 sm:p-6">
+      <div className="w-full max-w-md bg-[#121212] border border-white/10 rounded-2xl p-6 sm:p-8 shadow-2xl">
         <div className="flex flex-col items-center text-center mb-8">
-          <Link href="/" className="w-12 h-12 rounded-full border border-white/20 bg-white text-black flex items-center justify-center font-mono font-bold text-base mb-4 shadow-sm">
+          <Link
+            href="/"
+            aria-label="Return to portfolio homepage"
+            className="w-12 h-12 rounded-full border border-white/20 bg-white text-black flex items-center justify-center font-mono font-bold text-base mb-4 shadow-sm hover:scale-105 transition-transform"
+          >
             MB
           </Link>
           <h1 className="text-2xl font-extrabold tracking-tight text-white mb-1">
             PORTFOLIO CMS
           </h1>
-          <p className="text-xs font-mono text-neutral-400">
-            Authorized Owner Access — Mohanasundaram B
+          <p className="text-xs font-mono text-neutral-400 flex items-center gap-1.5">
+            <Lock className="w-3 h-3 text-neutral-400" />
+            <span>Authorized Owner Access</span>
           </p>
         </div>
 
         {errorMsg && (
-          <div className="p-3.5 bg-red-950/80 border border-red-500/50 text-red-200 text-xs font-mono rounded-lg mb-6 space-y-2">
+          <div
+            role="alert"
+            aria-live="polite"
+            className="p-3.5 bg-red-950/80 border border-red-500/50 text-red-200 text-xs font-mono rounded-lg mb-6"
+          >
             <div className="flex items-center gap-2 font-semibold">
               <ShieldAlert className="w-4 h-4 text-red-400 shrink-0" />
               <span>{errorMsg}</span>
             </div>
-
-            {/* Development Mode Error Diagnostic Info (Hidden in Production) */}
-            {process.env.NODE_ENV !== 'production' && devDebugInfo && (
-              <div className="pt-2 border-t border-red-500/30 text-[11px] text-amber-300 font-mono flex items-start gap-1.5">
-                <Bug className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                <div>
-                  <span className="font-bold block">[DEV DEBUG]: {devDebugInfo.stage}</span>
-                  <span className="text-neutral-300 font-normal block mt-0.5">
-                    Failure Cause: <code className="bg-black/50 px-1 py-0.5 rounded text-amber-200">{devDebugInfo.detail}</code>
-                  </span>
-                </div>
-              </div>
-            )}
           </div>
         )}
 
-        <form onSubmit={handleLogin} className="space-y-5">
+        <form onSubmit={handleLogin} className="space-y-5" noValidate>
           <div>
-            <label className="block text-xs font-mono text-neutral-400 uppercase mb-2">
-              Email
+            <label
+              htmlFor="admin-username"
+              className="block text-xs font-mono text-neutral-400 uppercase mb-2"
+            >
+              Username
             </label>
             <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="mohanasundaram25355@gmail.com"
+              id="admin-username"
+              name="username"
+              type="text"
+              value={username}
+              onChange={(e) => {
+                setUsername(e.target.value);
+                if (errorMsg) setErrorMsg('');
+              }}
+              placeholder="Enter username"
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               required
-              className="w-full px-4 py-3 bg-[#1A1A1A] border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:border-white transition-colors"
+              disabled={isLoading}
+              maxLength={254}
+              className="w-full px-4 py-3 bg-[#1A1A1A] border border-white/10 rounded-lg text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-white transition-colors disabled:opacity-60"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-mono text-neutral-400 uppercase mb-2">
+            <label
+              htmlFor="admin-password"
+              className="block text-xs font-mono text-neutral-400 uppercase mb-2"
+            >
               Password
             </label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••••••"
-              required
-              className="w-full px-4 py-3 bg-[#1A1A1A] border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:border-white transition-colors"
-            />
+            <div className="relative">
+              <input
+                id="admin-password"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (errorMsg) setErrorMsg('');
+                }}
+                placeholder="Enter password"
+                autoComplete="current-password"
+                required
+                disabled={isLoading}
+                maxLength={256}
+                className="w-full pl-4 pr-11 py-3 bg-[#1A1A1A] border border-white/10 rounded-lg text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-white transition-colors disabled:opacity-60"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                disabled={isLoading}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
+                className="absolute inset-y-0 right-0 px-3.5 flex items-center justify-center text-neutral-400 hover:text-white focus:outline-none focus:text-white transition-colors disabled:opacity-50"
+              >
+                {showPassword ? (
+                  <EyeOff className="w-4 h-4" />
+                ) : (
+                  <Eye className="w-4 h-4" />
+                )}
+              </button>
+            </div>
           </div>
 
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-3.5 bg-white text-black font-mono text-xs font-bold uppercase tracking-wider rounded-lg hover:bg-neutral-200 transition-colors flex items-center justify-center gap-2 shadow-md"
+            className="w-full py-3.5 bg-white text-black font-mono text-xs font-bold uppercase tracking-wider rounded-lg hover:bg-neutral-200 transition-colors flex items-center justify-center gap-2 shadow-md disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {isLoading ? (
-              <span>Verifying Admin Authorization...</span>
+              <span>Verifying Credentials...</span>
             ) : (
               <>
                 <span>Sign In</span>
@@ -151,7 +186,10 @@ export default function AdminLoginPage() {
         </form>
 
         <div className="mt-8 pt-6 border-t border-white/10 text-center">
-          <Link href="/" className="text-xs font-mono text-neutral-400 hover:text-white transition-colors">
+          <Link
+            href="/"
+            className="text-xs font-mono text-neutral-400 hover:text-white transition-colors"
+          >
             ← Return to Public Storytelling Portfolio
           </Link>
         </div>

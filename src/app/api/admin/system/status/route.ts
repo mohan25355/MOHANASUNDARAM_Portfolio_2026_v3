@@ -1,31 +1,58 @@
-import { NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/firebase/authServer';
-import { adminAuth, adminRtdb, isFirebaseAdminConfigured } from '@/lib/firebase/admin';
+import { guardAdminApi } from '@/lib/auth/adminApiHelper';
+import { noStoreJson } from '@/lib/auth/csrf';
+import { isAuthSystemConfigured } from '@/lib/auth/session';
+import { adminRtdb, isFirebaseAdminConfigured } from '@/lib/firebase/admin';
 import { getMongoDb, isMongoDbConfigured } from '@/lib/mongodb/client';
 import { getGridFSBucket } from '@/lib/mongodb/gridfs';
 
 export const runtime = 'nodejs';
 
-export async function GET() {
+export async function GET(request: Request) {
+  const guard = await guardAdminApi(request);
+  if (!guard.ok) return guard.response;
+
   try {
-    const adminUser = await requireAdmin();
+    const adminUser = guard.admin;
 
     const statusResults = {
-      firebaseClient: { connected: true, label: 'Firebase Web Client' },
-      adminAuth: { connected: Boolean(adminAuth), label: 'Firebase Admin Auth' },
-      adminAuthorization: {
-        connected: Boolean(adminUser && adminUser.uid),
-        label: 'Admin Authorization',
-        uid: adminUser.uid,
+      sessionAuth: {
+        connected: isAuthSystemConfigured(),
+        label: 'Standalone Server Session Auth',
+        message: `Authenticated as ${adminUser.username} (8h HTTP-only HMAC + MongoDB session)`,
       },
-      adminSdk: { connected: isFirebaseAdminConfigured(), label: 'Firebase Admin SDK Credentials' },
-      realtimeDatabase: { connected: false, label: 'Realtime Database (Server connection)', message: '' },
-      mongoDbAtlas: { connected: false, label: 'MongoDB Atlas', message: '' },
-      gridFsBucket: { connected: false, label: 'MongoDB GridFS Bucket (portfolioMedia)', message: '' },
-      firebaseStorage: { connected: true, label: 'Firebase Storage', message: 'NOT USED (Migrated to MongoDB GridFS)' },
+      rateLimiter: {
+        connected: isMongoDbConfigured(),
+        label: 'Persistent Login Rate Limiter',
+        message: isMongoDbConfigured()
+          ? 'MongoDB auth_rate_limits active (5 attempts / 15 min)'
+          : 'MONGODB_URI not configured',
+      },
+      adminSdk: {
+        connected: isFirebaseAdminConfigured(),
+        label: 'Firebase Admin SDK (RTDB)',
+      },
+      realtimeDatabase: {
+        connected: false,
+        label: 'Realtime Database (Server connection)',
+        message: '',
+      },
+      mongoDbAtlas: {
+        connected: false,
+        label: 'MongoDB Atlas',
+        message: '',
+      },
+      gridFsBucket: {
+        connected: false,
+        label: 'MongoDB GridFS Bucket (portfolioMedia)',
+        message: '',
+      },
+      firebaseStorage: {
+        connected: true,
+        label: 'Firebase Storage',
+        message: 'NOT USED (Migrated to MongoDB GridFS)',
+      },
     };
 
-    // Test Server-side Realtime Database Connectivity via Admin SDK
     if (adminRtdb) {
       try {
         const snap = await adminRtdb.ref('site/profile').get();
@@ -36,9 +63,10 @@ export async function GET() {
       } catch (err: any) {
         statusResults.realtimeDatabase.message = err?.message || 'Database read error';
       }
+    } else {
+      statusResults.realtimeDatabase.message = 'Firebase Admin RTDB credentials not configured';
     }
 
-    // Test MongoDB Atlas & GridFS Bucket Connectivity
     if (isMongoDbConfigured()) {
       try {
         const db = await getMongoDb();
@@ -58,15 +86,12 @@ export async function GET() {
       statusResults.gridFsBucket.message = 'MONGODB_URI not configured in server environment';
     }
 
-    return NextResponse.json({
+    return noStoreJson({
       success: true,
       timestamp: new Date().toISOString(),
       status: statusResults,
     });
-  } catch (error: any) {
-    if (error?.message === 'UNAUTHORIZED_ADMIN') {
-      return NextResponse.json({ error: 'Forbidden. Unauthorized admin.' }, { status: 403 });
-    }
-    return NextResponse.json({ error: error?.message || 'Internal server error' }, { status: 500 });
+  } catch {
+    return noStoreJson({ error: 'Internal server error' }, { status: 500 });
   }
 }

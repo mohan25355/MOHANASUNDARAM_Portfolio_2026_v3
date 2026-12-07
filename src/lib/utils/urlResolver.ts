@@ -8,14 +8,24 @@ export interface ResolvableContent {
   externalUrl?: string;
   slug?: string;
   type?: string;
+  category?: string;
+  eventName?: string;
 }
 
 export function resolveContentUrl(item?: ResolvableContent | null): string {
   if (!item) return '#';
 
-  // 1. External URL override
+  // 1. External URL override (restrict to http/https protocols)
   if (item.destinationType === 'external' && item.externalUrl) {
-    return item.externalUrl;
+    try {
+      const parsed = new URL(item.externalUrl);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        return item.externalUrl;
+      }
+    } catch {
+      return '#';
+    }
+    return '#';
   }
 
   // 2. Explicit Destination Type resolution
@@ -31,10 +41,14 @@ export function resolveContentUrl(item?: ResolvableContent | null): string {
     return `/intellectual-property/${item.destinationSlug || item.slug}`;
   }
 
-  // 3. Fallback resolution based on entity slug
+  // 3. Fallback resolution based on entity slug & shape
   if (item.slug) {
     if (item.type === 'Patent Application' || item.type === 'Registered Design') {
       return `/intellectual-property/${item.slug}`;
+    }
+    const achievementCategories = ['Hackathons', 'Awards', 'Certificates', 'Patents', 'Participation'];
+    if (item.eventName || (item.category && achievementCategories.includes(item.category))) {
+      return `/achievements/${item.slug}`;
     }
     // Default entity fallback: Projects
     return `/projects/${item.slug}`;

@@ -19,7 +19,7 @@ interface AchievementDetailPageProps {
 
 export async function generateMetadata({ params }: AchievementDetailPageProps): Promise<Metadata> {
   const achievement = await serverDataService.getAchievementBySlug(params.slug);
-  if (!achievement) return { title: 'Achievement Not Found' };
+  if (!achievement || achievement.published === false) return { title: 'Achievement Not Found' };
 
   return {
     title: `${achievement.title} — Story & Credential | MOHANASUNDARAM B`,
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: AchievementDetailPageProps): 
 
 export default async function AchievementDetailPage({ params }: AchievementDetailPageProps) {
   const achievement = await serverDataService.getAchievementBySlug(params.slug);
-  if (!achievement) notFound();
+  if (!achievement || achievement.published === false) notFound();
 
   const profile = await serverDataService.getProfile();
   const socialLinks = await serverDataService.getSocialLinks(true);

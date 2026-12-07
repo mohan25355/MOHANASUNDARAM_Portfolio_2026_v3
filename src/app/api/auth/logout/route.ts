@@ -1,11 +1,17 @@
-import { NextResponse } from 'next/server';
-import { ADMIN_SESSION_COOKIE } from '@/lib/firebase/authServer';
+import { ADMIN_SESSION_COOKIE } from '@/lib/auth/constants';
+import { getAdminCookieOptions, revokeCurrentAdminSession } from '@/lib/auth/session';
+import { verifyCsrfOrigin, noStoreJson } from '@/lib/auth/csrf';
 
-export async function POST() {
-  const response = NextResponse.json({ success: true, message: 'Logged out successfully' });
-  response.cookies.set(ADMIN_SESSION_COOKIE, '', {
-    maxAge: 0,
-    path: '/',
-  });
+export const runtime = 'nodejs';
+
+export async function POST(request: Request) {
+  if (!verifyCsrfOrigin(request)) {
+    return noStoreJson({ error: 'Invalid request origin.' }, { status: 403 });
+  }
+
+  await revokeCurrentAdminSession();
+
+  const response = noStoreJson({ success: true, message: 'Logged out successfully' });
+  response.cookies.set(ADMIN_SESSION_COOKIE, '', getAdminCookieOptions(0));
   return response;
 }

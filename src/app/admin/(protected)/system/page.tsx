@@ -20,9 +20,8 @@ import {
 } from 'lucide-react';
 
 interface SystemStatusData {
-  firebaseClient: { connected: boolean; label: string };
-  adminAuth: { connected: boolean; label: string };
-  adminAuthorization: { connected: boolean; label: string; uid?: string };
+  sessionAuth: { connected: boolean; label: string; message?: string };
+  rateLimiter: { connected: boolean; label: string; message?: string };
   adminSdk: { connected: boolean; label: string };
   realtimeDatabase: { connected: boolean; label: string; message?: string };
   mongoDbAtlas: { connected: boolean; label: string; message?: string };
@@ -245,27 +244,40 @@ export default function AdminSystemStatusPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
           <div className="bg-white p-6 rounded-xl border border-black/10 shadow-2xs space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-mono uppercase font-bold text-neutral-500">Firebase Authentication</span>
-              {status?.adminAuth.connected ? (
-                <span className="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-mono font-bold rounded">CONNECTED</span>
+              <span className="text-xs font-mono uppercase font-bold text-neutral-500">Session Authentication</span>
+              {status?.sessionAuth?.connected ? (
+                <span className="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-mono font-bold rounded">ACTIVE</span>
               ) : (
                 <span className="px-2.5 py-0.5 bg-red-100 text-red-800 text-[10px] font-mono font-bold rounded">Offline</span>
               )}
             </div>
-            <h3 className="text-base font-bold text-neutral-900">Admin Authentication</h3>
-            <p className="text-xs text-neutral-500 font-mono">UID: {status?.adminAuthorization.uid || 'Verified Session'}</p>
+            <h3 className="text-base font-bold text-neutral-900">Standalone Admin Session</h3>
+            <p className="text-xs text-neutral-500 font-mono">{status?.sessionAuth?.message || 'Checking session status...'}</p>
+          </div>
+
+          <div className="bg-white p-6 rounded-xl border border-black/10 shadow-2xs space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-mono uppercase font-bold text-neutral-500">Rate Limiting</span>
+              {status?.rateLimiter?.connected ? (
+                <span className="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-mono font-bold rounded">PROTECTED</span>
+              ) : (
+                <span className="px-2.5 py-0.5 bg-red-100 text-red-800 text-[10px] font-mono font-bold rounded">Check URI</span>
+              )}
+            </div>
+            <h3 className="text-base font-bold text-neutral-900">Brute-Force Protection</h3>
+            <p className="text-xs text-neutral-500 font-mono">{status?.rateLimiter?.message || 'Checking rate limiter...'}</p>
           </div>
 
           <div className="bg-white p-6 rounded-xl border border-black/10 shadow-2xs space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-mono uppercase font-bold text-neutral-500">Firebase Admin SDK</span>
-              {status?.adminSdk.connected ? (
+              {status?.adminSdk?.connected ? (
                 <span className="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-mono font-bold rounded">CONNECTED</span>
               ) : (
                 <span className="px-2.5 py-0.5 bg-red-100 text-red-800 text-[10px] font-mono font-bold rounded">Unverified</span>
               )}
             </div>
-            <h3 className="text-base font-bold text-neutral-900">Server Service Account</h3>
+            <h3 className="text-base font-bold text-neutral-900">Server Service Account (RTDB)</h3>
             <p className="text-xs text-neutral-500 font-mono">Secured via server-side private key credentials</p>
           </div>
 

@@ -1,6 +1,8 @@
-import { NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
-import { requireAdmin } from '@/lib/firebase/authServer';
+import { guardAdminApi } from '@/lib/auth/adminApiHelper';
+import { noStoreJson } from '@/lib/auth/csrf';
+import { isValidEntityId, sanitizeString } from '@/lib/auth/validation';
+import { verifyFileMagicBytes } from '@/lib/utils/fileMagicBytes';
 import { adminRtdb } from '@/lib/firebase/admin';
 import { getGridFSBucket } from '@/lib/mongodb/gridfs';
 import { findMediaReferences } from '@/lib/services/mediaReference.service';
@@ -23,28 +25,33 @@ const MAX_IMAGE_SIZE = 8 * 1024 * 1024; // 8 MB
 const MAX_DOCUMENT_SIZE = 15 * 1024 * 1024; // 15 MB
 
 export async function POST(request: Request) {
+  const guard = await guardAdminApi(request);
+  if (!guard.ok) return guard.response;
+
   try {
-    // 1. Authenticate Admin User
-    const adminUser = await requireAdmin();
+    const adminUser = guard.admin;
 
     const formData = await request.formData();
     const file = formData.get('file') as File | null;
     const rawEntityType = (formData.get('entityType') as string) || 'project';
-    const entityId = (formData.get('entityId') as string) || '';
+    const rawEntityId = (formData.get('entityId') as string) || '';
     const rawMediaType = (formData.get('mediaType') as string) || 'cover';
-    const altText = (formData.get('altText') as string) || '';
+    const altText = sanitizeString(formData.get('altText'), 300);
 
-    // Validate controlled input parameters
     const entityType = ALLOWED_ENTITY_TYPES.includes(rawEntityType) ? rawEntityType : 'project';
     const mediaType = ALLOWED_MEDIA_TYPES.includes(rawMediaType) ? rawMediaType : 'cover';
 
+    if (rawEntityId && !isValidEntityId(rawEntityId)) {
+      return noStoreJson({ error: 'INVALID_ENTITY_ID: Invalid entity identifier format.' }, { status: 400 });
+    }
+    const entityId = rawEntityId;
+
     if (!file || file.size === 0) {
-      return NextResponse.json({ error: 'INVALID_FILE: No file uploaded or file is empty' }, { status: 400 });
+      return noStoreJson({ error: 'INVALID_FILE: No file uploaded or file is empty' }, { status: 400 });
     }
 
-    // 2. Validate MIME type & file size
     if (!ALLOWED_MIME_TYPES.includes(file.type)) {
-      return NextResponse.json(
+      return noStoreJson(
         { error: 'UNSUPPORTED_MIME_TYPE: Only JPG, PNG, WebP, AVIF, and PDF are allowed.' },
         { status: 400 }
       );
@@ -54,17 +61,25 @@ export async function POST(request: Request) {
     const maxSize = isPdf ? MAX_DOCUMENT_SIZE : MAX_IMAGE_SIZE;
 
     if (file.size > maxSize) {
-      return NextResponse.json(
+      return noStoreJson(
         { error: `FILE_TOO_LARGE: File size exceeds ${isPdf ? '15 MB' : '8 MB'} limit.` },
         { status: 400 }
       );
     }
 
-    if (!adminRtdb) {
-      return NextResponse.json({ error: 'ADMIN_RTDB_UNAVAILABLE: Realtime Database SDK offline' }, { status: 500 });
+    // Read binary buffer and verify magic bytes against declared MIME type
+    const buffer = Buffer.from(await file.arrayBuffer());
+    if (!verifyFileMagicBytes(buffer, file.type)) {
+      return noStoreJson(
+        { error: 'INVALID_FILE_SIGNATURE: File contents do not match the declared file type.' },
+        { status: 400 }
+      );
     }
 
-    // 3. Resolve RTDB Path Server-Side and verify entity exists
+    if (!adminRtdb) {
+      return noStoreJson({ error: 'ADMIN_RTDB_UNAVAILABLE: Realtime Database SDK offline' }, { status: 503 });
+    }
+
     let rtdbPath = '';
     let targetRef: any = null;
     let oldFileId = '';
@@ -75,7 +90,6 @@ export async function POST(request: Request) {
       targetRef = adminRtdb.ref(rtdbPath);
       let snap = await targetRef.get();
 
-      // On-demand auto-seed if node is uninitialized but matches a default template item
       if (!snap.exists()) {
         const templateItem = INITIAL_PROJECTS.find((p) => p.id === entityId || p.slug === entityId);
         if (templateItem) {
@@ -91,13 +105,10 @@ export async function POST(request: Request) {
       }
 
       if (!snap.exists()) {
-        return NextResponse.json(
+        return noStoreJson(
           {
             error: `ENTITY_NOT_FOUND: Project ${entityId} does not exist in Realtime Database.`,
             operation: 'PROJECT_MEDIA_UPLOAD',
-            receivedEntityId: entityId,
-            entityType,
-            expectedPath: rtdbPath,
           },
           { status: 404 }
         );
@@ -125,13 +136,10 @@ export async function POST(request: Request) {
       }
 
       if (!snap.exists()) {
-        return NextResponse.json(
+        return noStoreJson(
           {
             error: `ENTITY_NOT_FOUND: Achievement ${entityId} does not exist in Realtime Database.`,
             operation: 'ACHIEVEMENT_MEDIA_UPLOAD',
-            receivedEntityId: entityId,
-            entityType,
-            expectedPath: rtdbPath,
           },
           { status: 404 }
         );
@@ -159,13 +167,10 @@ export async function POST(request: Request) {
       }
 
       if (!snap.exists()) {
-        return NextResponse.json(
+        return noStoreJson(
           {
             error: `ENTITY_NOT_FOUND: IP Record ${entityId} does not exist in Realtime Database.`,
             operation: 'IP_MEDIA_UPLOAD',
-            receivedEntityId: entityId,
-            entityType,
-            expectedPath: rtdbPath,
           },
           { status: 404 }
         );
@@ -193,18 +198,17 @@ export async function POST(request: Request) {
       }
     }
 
-    // 4. Transaction Order: Upload buffer to MongoDB GridFS AFTER entity validation
+    const safeFilename = (file.name || 'upload').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120);
     const bucket = await getGridFSBucket();
-    const buffer = Buffer.from(await file.arrayBuffer());
-    const uploadStream = bucket.openUploadStream(file.name, {
+    const uploadStream = bucket.openUploadStream(safeFilename, {
       metadata: {
         contentType: file.type,
         entityType,
         entityId,
         mediaType,
-        uploadedBy: adminUser.uid,
+        uploadedBy: adminUser.username,
         uploadedAt: new Date().toISOString(),
-        originalName: file.name,
+        originalName: safeFilename,
       },
     });
 
@@ -219,7 +223,6 @@ export async function POST(request: Request) {
     const newFileId = uploadStream.id.toString();
     const mediaUrl = `/api/media/${newFileId}`;
 
-    // 5. Update Firebase RTDB if target reference resolved
     if (targetRef) {
       const now = new Date().toISOString();
       if (entityType === 'project') {
@@ -262,8 +265,6 @@ export async function POST(request: Request) {
         });
 
         revalidatePath('/');
-        revalidatePath('/intellectual-property');
-        if (slug) revalidatePath(`/intellectual-property/${slug}`);
       } else if (entityType === 'profile') {
         await targetRef.update({
           portraitFileId: newFileId,
@@ -275,7 +276,6 @@ export async function POST(request: Request) {
       }
     }
 
-    // 6. Safe Old-File Deletion: check if oldFileId has remaining references
     if (oldFileId && ObjectId.isValid(oldFileId)) {
       try {
         const refCount = await findMediaReferences(oldFileId);
@@ -287,24 +287,18 @@ export async function POST(request: Request) {
       }
     }
 
-    return NextResponse.json({
+    return noStoreJson({
       success: true,
       media: {
         id: newFileId,
         url: mediaUrl,
-        filename: file.name,
+        filename: safeFilename,
         contentType: file.type,
       },
       message: 'File uploaded to GridFS and RTDB updated successfully.',
     });
   } catch (error: any) {
-    console.error('[Admin GridFS Upload API Error]:', error);
-    if (error?.message === 'UNAUTHORIZED_ADMIN') {
-      return NextResponse.json({ error: 'Forbidden. Unauthorized admin.' }, { status: 403 });
-    }
-    return NextResponse.json(
-      { error: `GRIDFS_UPLOAD_FAILED: ${error?.message || error}` },
-      { status: 500 }
-    );
+    console.error('[Admin GridFS Upload API Error]:', error?.message || 'Unknown error');
+    return noStoreJson({ error: 'GRIDFS_UPLOAD_FAILED' }, { status: 500 });
   }
 }

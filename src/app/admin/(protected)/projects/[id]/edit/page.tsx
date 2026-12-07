@@ -21,7 +21,6 @@ import {
   Cpu,
   Workflow,
 } from 'lucide-react';
-import { dataService } from '@/lib/services/dataService';
 import { Project, Achievement, IntellectualPropertyRecord } from '@/types';
 import { ProjectImageUploader } from '@/components/admin/ProjectImageUploader';
 
@@ -48,13 +47,20 @@ export default function EditProjectPage({ params }: EditProjectPageProps) {
   useEffect(() => {
     async function loadData() {
       setIsLoading(true);
-      const projList = await dataService.getProjects(false);
+      const [projRes, achRes] = await Promise.all([
+        fetch('/api/admin/projects'),
+        fetch('/api/admin/achievements'),
+      ]);
+
+      const projData = projRes.ok ? await projRes.json() : { projects: [] };
+      const achData = achRes.ok ? await achRes.json() : { achievements: [] };
+
+      const projList: Project[] = projData.projects || [];
       const target = projList.find((p) => p.id === params.id || p.slug === params.id);
-      const ach = await dataService.getAchievements(false);
-      const ip = await dataService.getIPRecords();
+      const ach: Achievement[] = achData.achievements || [];
 
       setAllAchievements(ach);
-      setAllIpRecords(ip);
+      setAllIpRecords([]);
 
       if (target) {
         setProject(target);

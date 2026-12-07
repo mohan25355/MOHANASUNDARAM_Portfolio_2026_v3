@@ -20,7 +20,7 @@ interface ProjectDetailPageProps {
 
 export async function generateMetadata({ params }: ProjectDetailPageProps): Promise<Metadata> {
   const project = await serverDataService.getProjectBySlug(params.slug);
-  if (!project) return { title: 'Project Not Found' };
+  if (!project || project.published === false) return { title: 'Project Not Found' };
 
   return {
     title: `${project.title} — Project Case Study | MOHANASUNDARAM B`,
@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: ProjectDetailPageProps): Prom
 
 export default async function ProjectDetailPage({ params }: ProjectDetailPageProps) {
   const project = await serverDataService.getProjectBySlug(params.slug);
-  if (!project) notFound();
+  if (!project || project.published === false) notFound();
 
   const profile = await serverDataService.getProfile();
   const socialLinks = await serverDataService.getSocialLinks(true);
