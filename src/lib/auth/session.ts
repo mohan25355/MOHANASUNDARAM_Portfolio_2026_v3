@@ -1,9 +1,9 @@
 import 'server-only';
 import crypto from 'crypto';
-import argon2 from 'argon2';
-import bcrypt from 'bcryptjs';
 import { cookies } from 'next/headers';
+import { adminAuth, isFirebaseAdminConfigured } from '@/lib/firebase/admin';
 import { getMongoDb, isMongoDbConfigured } from '@/lib/mongodb/client';
+import { COLLECTIONS, getReadyCollection } from '@/lib/mongodb/collections';
 import {
   ADMIN_SESSION_COOKIE,
   MIN_SESSION_SECRET_LENGTH,
@@ -12,33 +12,32 @@ import {
 } from './constants';
 import { parseSessionToken } from './edgeSession';
 
-const SESSIONS_COLLECTION = 'admin_sessions';
-const ARGON2ID_HASH_REGEX =
-  /^\$argon2id\$v=\d+\$(?:[a-z]+=[A-Za-z0-9+/=-]+,)*m=\d+,t=\d+,p=\d+(?:,[a-z]+=[A-Za-z0-9+/=-]+)*\$[A-Za-z0-9+/]+={0,2}\$[A-Za-z0-9+/]+={0,2}$/;
-const BCRYPT_HASH_REGEX = /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/;
-// Valid dummy hashes for constant-time timing mitigation when username fails
-const DUMMY_ARGON2ID_HASH =
-  '$argon2id$v=19$m=65536,t=3,p=1$ydW43wafuxf0hLm0F/wT0g$UqHsEosRMdWgy8SeOEAwhhDdGJ0pe4JLGV1hkLOUvcY';
-const DUMMY_BCRYPT_HASH = '$2b$12$C6UzMDM.H6dfI/f/IKxGhu6U3f7G6J2W9E6f5U4B4i4e4G4J4K4L.';
-
-let indexesEnsured = false;
+export type AuthDiagnosticCode =
+  | 'FIREBASE_ADMIN_CONFIG_MISSING'
+  | 'FIREBASE_ADMIN_INIT_FAILURE'
+  | 'ADMIN_AUTH_POLICY_MISSING'
+  | 'SESSION_SECRET_MISSING'
+  | 'MONGODB_CONFIG_MISSING'
+  | 'MONGODB_CONNECTION_FAILURE'
+  | 'RATE_LIMIT_FAILURE'
+  | 'SESSION_CREATION_FAILURE';
 
 export interface AdminSessionInfo {
-  username: string;
+  uid: string;
+  email: string;
   sidHash: string;
   expiresAt: Date;
 }
 
-interface AuthConfig {
-  username: string;
-  passwordHash: string;
-  sessionSecret: string;
-}
-
 export interface AuthConfigDiagnosis {
   configured: boolean;
-  reason?: string;
+  code?: AuthDiagnosticCode;
+  detail?: string;
 }
+
+export type FirebaseTokenAuthResult =
+  | { ok: true; uid: string; email: string }
+  | { ok: false; status: 401 | 403 | 503; error: string; code?: string };
 
 function stripSurroundingQuotes(value: string): string {
   const trimmed = value.trim();
@@ -51,59 +50,48 @@ function stripSurroundingQuotes(value: string): string {
   return trimmed;
 }
 
-function isSupportedPasswordHash(hash: string): boolean {
-  return ARGON2ID_HASH_REGEX.test(hash) || BCRYPT_HASH_REGEX.test(hash);
+function getSessionSecret(): string {
+  return stripSurroundingQuotes(process.env.ADMIN_SESSION_SECRET || '');
+}
+
+function getConfiguredAdminUid(): string {
+  return stripSurroundingQuotes(process.env.FIREBASE_ADMIN_UID || '');
+}
+
+function getConfiguredAdminEmail(): string {
+  return stripSurroundingQuotes(
+    process.env.ADMIN_EMAIL || process.env.ADMIN_USERNAME || ''
+  ).toLowerCase();
 }
 
 export function diagnoseAuthConfig(): AuthConfigDiagnosis {
-  const username = stripSurroundingQuotes(process.env.ADMIN_USERNAME || '').toLowerCase();
-  const passwordHash = stripSurroundingQuotes(process.env.ADMIN_PASSWORD_HASH || '');
-  const sessionSecret = stripSurroundingQuotes(process.env.ADMIN_SESSION_SECRET || '');
-
-  if (!username) {
-    return { configured: false, reason: 'MISSING_ADMIN_USERNAME' };
+  if (!isFirebaseAdminConfigured()) {
+    return { configured: false, code: 'FIREBASE_ADMIN_CONFIG_MISSING', detail: 'FIREBASE_ADMIN_*' };
   }
-  if (!passwordHash) {
-    return { configured: false, reason: 'MISSING_ADMIN_PASSWORD_HASH' };
+  if (!adminAuth) {
+    return { configured: false, code: 'FIREBASE_ADMIN_INIT_FAILURE', detail: 'adminAuth_null' };
   }
-  if (!isSupportedPasswordHash(passwordHash)) {
-    return { configured: false, reason: 'INVALID_ADMIN_PASSWORD_HASH_FORMAT' };
+  const hasUidPolicy = Boolean(getConfiguredAdminUid());
+  const hasEmailPolicy = Boolean(getConfiguredAdminEmail());
+  if (!hasUidPolicy && !hasEmailPolicy) {
+    return {
+      configured: false,
+      code: 'ADMIN_AUTH_POLICY_MISSING',
+      detail: 'FIREBASE_ADMIN_UID_OR_ADMIN_EMAIL',
+    };
   }
-  if (!sessionSecret) {
-    return { configured: false, reason: 'MISSING_ADMIN_SESSION_SECRET' };
-  }
-  if (sessionSecret.length < MIN_SESSION_SECRET_LENGTH) {
-    return { configured: false, reason: 'WEAK_ADMIN_SESSION_SECRET' };
+  const secret = getSessionSecret();
+  if (!secret || secret.length < MIN_SESSION_SECRET_LENGTH) {
+    return { configured: false, code: 'SESSION_SECRET_MISSING', detail: 'ADMIN_SESSION_SECRET' };
   }
   if (!isMongoDbConfigured()) {
-    return { configured: false, reason: 'MISSING_MONGODB_URI' };
+    return { configured: false, code: 'MONGODB_CONFIG_MISSING', detail: 'MONGODB_URI' };
   }
-
   return { configured: true };
 }
 
-function getAuthConfig(): AuthConfig | null {
-  const username = stripSurroundingQuotes(process.env.ADMIN_USERNAME || '').toLowerCase();
-  const passwordHash = stripSurroundingQuotes(process.env.ADMIN_PASSWORD_HASH || '');
-  const sessionSecret = stripSurroundingQuotes(process.env.ADMIN_SESSION_SECRET || '');
-
-  if (!username || !passwordHash || !sessionSecret) {
-    return null;
-  }
-
-  if (sessionSecret.length < MIN_SESSION_SECRET_LENGTH) {
-    return null;
-  }
-
-  if (!isSupportedPasswordHash(passwordHash)) {
-    return null;
-  }
-
-  return { username, passwordHash, sessionSecret };
-}
-
 export function isAuthSystemConfigured(): boolean {
-  return Boolean(getAuthConfig() && isMongoDbConfigured());
+  return diagnoseAuthConfig().configured;
 }
 
 function sha256Hex(value: string): string {
@@ -120,74 +108,179 @@ function constantTimeEqualStrings(a: string, b: string): boolean {
   return crypto.timingSafeEqual(digestA, digestB);
 }
 
-async function getSessionsCollection() {
-  const db = await getMongoDb();
-  const col = db.collection(SESSIONS_COLLECTION);
-
-  if (!indexesEnsured) {
-    await col.createIndex({ sidHash: 1 }, { unique: true });
-    await col.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
-    indexesEnsured = true;
+/**
+ * Verifies a Firebase ID token server-side and enforces strict administrator authorization.
+ * Never trusts client-supplied email, UID, or role flags.
+ */
+export async function verifyFirebaseIdTokenAndAuthorize(
+  idToken: string
+): Promise<FirebaseTokenAuthResult> {
+  const diag = diagnoseAuthConfig();
+  if (!diag.configured || !adminAuth) {
+    return {
+      ok: false,
+      status: 503,
+      error: 'Authentication service is temporarily unavailable.',
+      code: diag.code,
+    };
   }
 
-  return col;
-}
-
-export async function verifyAdminCredentials(
-  rawUsername: string,
-  rawPassword: string
-): Promise<boolean> {
-  const config = getAuthConfig();
-  if (!config || !isMongoDbConfigured()) {
-    return false;
-  }
-
-  const normalizedInputUser = rawUsername.trim().toLowerCase();
-  const usernameMatches = constantTimeEqualStrings(normalizedInputUser, config.username);
-
-  let passwordMatches = false;
+  let decoded: any;
   try {
-    if (ARGON2ID_HASH_REGEX.test(config.passwordHash)) {
-      const targetHash = usernameMatches ? config.passwordHash : DUMMY_ARGON2ID_HASH;
-      passwordMatches = await argon2.verify(targetHash, rawPassword);
-    } else if (BCRYPT_HASH_REGEX.test(config.passwordHash)) {
-      const targetHash = usernameMatches ? config.passwordHash : DUMMY_BCRYPT_HASH;
-      passwordMatches = await bcrypt.compare(rawPassword, targetHash);
-    }
-  } catch (err) {
-    console.error('[Auth] Password verification error:', err instanceof Error ? err.name : 'UnknownError');
-    return false;
+    // checkRevoked = true rejects tokens for disabled or revoked accounts
+    decoded = await adminAuth.verifyIdToken(idToken, true);
+  } catch (err: any) {
+    console.warn(
+      '[Firebase Auth] ID token verification failed:',
+      err?.code || (err instanceof Error ? err.name : 'UnknownError')
+    );
+    return {
+      ok: false,
+      status: 401,
+      error: 'Authentication failed. Please check credentials.',
+      code: 'INVALID_FIREBASE_ID_TOKEN',
+    };
   }
 
-  return usernameMatches && passwordMatches;
+  const verifiedUid = typeof decoded?.uid === 'string' ? decoded.uid : '';
+  const verifiedEmail =
+    typeof decoded?.email === 'string' ? decoded.email.trim().toLowerCase() : '';
+
+  if (!verifiedUid) {
+    return {
+      ok: false,
+      status: 401,
+      error: 'Authentication failed. Please check credentials.',
+      code: 'MISSING_UID_IN_TOKEN',
+    };
+  }
+
+  // Explicit server-side administrator authorization policy (fail-closed)
+  const expectedUid = getConfiguredAdminUid();
+  const expectedEmail = getConfiguredAdminEmail();
+
+  if (expectedUid && !constantTimeEqualStrings(verifiedUid, expectedUid)) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'Unauthorized administrator account.',
+      code: 'UID_MISMATCH',
+    };
+  }
+
+  if (expectedEmail) {
+    if (!verifiedEmail || !constantTimeEqualStrings(verifiedEmail, expectedEmail)) {
+      return {
+        ok: false,
+        status: 403,
+        error: 'Unauthorized administrator account.',
+        code: 'EMAIL_MISMATCH',
+      };
+    }
+  }
+
+  // Also check MongoDB admins collection for explicit deactivation or RBAC policy
+  try {
+    const adminsCol = await getReadyCollection(COLLECTIONS.ADMINS);
+    const existingAdmin = await adminsCol.findOne({
+      $or: [
+        { uid: verifiedUid },
+        ...(verifiedEmail ? [{ email: verifiedEmail }] : []),
+      ],
+    });
+
+    if (existingAdmin && existingAdmin.active === false) {
+      return {
+        ok: false,
+        status: 403,
+        error: 'Unauthorized administrator account.',
+        code: 'ADMIN_DISABLED_IN_DB',
+      };
+    }
+
+    const matchesPolicy = Boolean(
+      (expectedUid && constantTimeEqualStrings(verifiedUid, expectedUid)) ||
+        (expectedEmail && verifiedEmail && constantTimeEqualStrings(verifiedEmail, expectedEmail)) ||
+        decoded?.admin === true ||
+        (existingAdmin && existingAdmin.active === true && existingAdmin.role === 'owner')
+    );
+
+    if (!matchesPolicy) {
+      return {
+        ok: false,
+        status: 403,
+        error: 'Unauthorized administrator account.',
+        code: 'NO_ADMIN_POLICY_MATCH',
+      };
+    }
+
+    // Idempotently record/refresh verified owner identity in MongoDB admins collection
+    const now = new Date();
+    await adminsCol.updateOne(
+      { uid: verifiedUid },
+      {
+        $set: {
+          uid: verifiedUid,
+          email: verifiedEmail || existingAdmin?.email || '',
+          role: 'owner',
+          active: true,
+          lastLoginAt: now,
+          updatedAt: now,
+        },
+        $setOnInsert: {
+          createdAt: now,
+        },
+      },
+      { upsert: true }
+    );
+  } catch (dbErr) {
+    console.error(
+      '[Auth] MongoDB admins policy check failed:',
+      dbErr instanceof Error ? dbErr.name : 'UnknownError'
+    );
+    return {
+      ok: false,
+      status: 503,
+      error: 'Authentication service is temporarily unavailable.',
+      code: 'MONGODB_CONNECTION_FAILURE',
+    };
+  }
+
+  return {
+    ok: true,
+    uid: verifiedUid,
+    email: verifiedEmail,
+  };
 }
 
-export async function createAdminSession(usernameInput: string): Promise<{
-  cookieValue: string;
-  expiresAt: Date;
-}> {
-  const config = getAuthConfig();
-  if (!config || !isMongoDbConfigured()) {
-    throw new Error('AUTH_SYSTEM_UNCONFIGURED');
+export async function createAdminSession(identity: {
+  uid: string;
+  email: string;
+}): Promise<{ cookieValue: string; expiresAt: Date }> {
+  const diag = diagnoseAuthConfig();
+  if (!diag.configured) {
+    throw new Error(diag.code || 'AUTH_SYSTEM_UNCONFIGURED');
   }
 
+  const secret = getSessionSecret();
   const sid = crypto.randomBytes(32).toString('hex');
   const sidHash = sha256Hex(sid);
   const now = new Date();
   const expiresAtMs = now.getTime() + SESSION_TTL_MS;
   const expiresAt = new Date(expiresAtMs);
 
-  const col = await getSessionsCollection();
-  await col.insertOne({
+  const sessionsCol = await getReadyCollection(COLLECTIONS.ADMIN_SESSIONS);
+  await sessionsCol.insertOne({
     sidHash,
-    username: usernameInput.trim().toLowerCase(),
+    uid: identity.uid,
+    email: identity.email.trim().toLowerCase(),
     createdAt: now,
     expiresAt,
     revokedAt: null,
   });
 
   const payload = `${sid}.${expiresAtMs}`;
-  const signature = signPayload(payload, config.sessionSecret);
+  const signature = signPayload(payload, secret);
 
   return {
     cookieValue: `${payload}.${signature}`,
@@ -197,8 +290,14 @@ export async function createAdminSession(usernameInput: string): Promise<{
 
 export async function verifyAdminSession(): Promise<AdminSessionInfo | null> {
   try {
-    const config = getAuthConfig();
-    if (!config || !isMongoDbConfigured()) {
+    const secret = getSessionSecret();
+    if (!secret || secret.length < MIN_SESSION_SECRET_LENGTH || !isMongoDbConfigured()) {
+      return null;
+    }
+
+    const expectedUid = getConfiguredAdminUid();
+    const expectedEmail = getConfiguredAdminEmail();
+    if (!expectedUid && !expectedEmail) {
       return null;
     }
 
@@ -213,7 +312,7 @@ export async function verifyAdminSession(): Promise<AdminSessionInfo | null> {
       return null;
     }
 
-    const expectedSig = signPayload(`${parsed.sid}.${parsed.expiresAt}`, config.sessionSecret);
+    const expectedSig = signPayload(`${parsed.sid}.${parsed.expiresAt}`, secret);
     const sigBuf = Buffer.from(parsed.signature, 'hex');
     const expectedBuf = Buffer.from(expectedSig, 'hex');
 
@@ -222,25 +321,39 @@ export async function verifyAdminSession(): Promise<AdminSessionInfo | null> {
     }
 
     const sidHash = sha256Hex(parsed.sid);
-    const col = await getSessionsCollection();
+    const sessionsCol = await getReadyCollection(COLLECTIONS.ADMIN_SESSIONS);
     const now = new Date();
 
-    const sessionDoc = await col.findOne({
+    const sessionDoc = await sessionsCol.findOne({
       sidHash,
       revokedAt: null,
       expiresAt: { $gt: now },
     });
 
-    if (!sessionDoc || typeof sessionDoc.username !== 'string') {
+    if (!sessionDoc || typeof sessionDoc.uid !== 'string') {
       return null;
     }
 
-    if (!constantTimeEqualStrings(sessionDoc.username.toLowerCase(), config.username)) {
+    const sessionUid = sessionDoc.uid;
+    const sessionEmail =
+      typeof sessionDoc.email === 'string' ? sessionDoc.email.trim().toLowerCase() : '';
+
+    if (expectedUid && !constantTimeEqualStrings(sessionUid, expectedUid)) {
+      return null;
+    }
+    if (expectedEmail && (!sessionEmail || !constantTimeEqualStrings(sessionEmail, expectedEmail))) {
+      return null;
+    }
+
+    const adminsCol = await getReadyCollection(COLLECTIONS.ADMINS);
+    const adminDoc = await adminsCol.findOne({ uid: sessionUid });
+    if (adminDoc && adminDoc.active === false) {
       return null;
     }
 
     return {
-      username: sessionDoc.username,
+      uid: sessionUid,
+      email: sessionEmail,
       sidHash,
       expiresAt: new Date(sessionDoc.expiresAt),
     };
@@ -260,11 +373,16 @@ export async function revokeCurrentAdminSession(): Promise<void> {
     if (!parsed) return;
 
     const sidHash = sha256Hex(parsed.sid);
-    const col = await getSessionsCollection();
-    await col.updateOne(
+    const db = await getMongoDb();
+    const sessionsCol = db.collection(COLLECTIONS.ADMIN_SESSIONS);
+    const doc = await sessionsCol.findOneAndUpdate(
       { sidHash, revokedAt: null },
       { $set: { revokedAt: new Date() } }
     );
+
+    if (doc?.uid && adminAuth) {
+      await adminAuth.revokeRefreshTokens(doc.uid).catch(() => {});
+    }
   } catch (err) {
     console.error('[Auth] Session revocation warning:', err instanceof Error ? err.name : 'UnknownError');
   }

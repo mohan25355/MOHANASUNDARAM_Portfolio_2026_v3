@@ -1,9 +1,10 @@
 import { revalidatePath } from 'next/cache';
 import { guardAdminApi } from '@/lib/auth/adminApiHelper';
 import { noStoreJson } from '@/lib/auth/csrf';
-import { adminRtdb, isFirebaseAdminConfigured } from '@/lib/firebase/admin';
+import { isMongoDbConfigured } from '@/lib/mongodb/client';
+import { COLLECTIONS, getReadyCollection } from '@/lib/mongodb/collections';
 import { serverDataService } from '@/lib/services/serverDataService';
-import { isValidEntityId, isSafeHttpOrRelativeUrl, sanitizeString } from '@/lib/auth/validation';
+import { isValidEntityId, isValidSlug, isSafeHttpOrRelativeUrl, sanitizeString } from '@/lib/auth/validation';
 
 export const runtime = 'nodejs';
 
@@ -20,9 +21,9 @@ export async function POST(request: Request) {
   if (!guard.ok) return guard.response;
 
   try {
-    if (!adminRtdb || !isFirebaseAdminConfigured()) {
+    if (!isMongoDbConfigured()) {
       return noStoreJson(
-        { error: 'DATABASE_UNAVAILABLE: Firebase Admin RTDB is not configured.' },
+        { error: 'DATABASE_UNAVAILABLE: MongoDB is not configured.' },
         { status: 503 }
       );
     }
@@ -35,9 +36,9 @@ export async function POST(request: Request) {
     }
 
     const title = sanitizeString(achievementData.title, 200);
-    const slug = sanitizeString(achievementData.slug, 120);
-    if (!title || !slug) {
-      return noStoreJson({ error: 'Achievement title and slug are required' }, { status: 400 });
+    const slug = sanitizeString(achievementData.slug, 120).toLowerCase();
+    if (!title || !isValidSlug(slug)) {
+      return noStoreJson({ error: 'Valid achievement title and URL slug are required' }, { status: 400 });
     }
 
     if (
@@ -50,14 +51,26 @@ export async function POST(request: Request) {
       return noStoreJson({ error: 'Invalid URL in achievement fields' }, { status: 400 });
     }
 
+    const col = await getReadyCollection(COLLECTIONS.ACHIEVEMENTS);
+    const existing = await col.findOne({ id: achievementData.id });
+
+    const slugOwner = await col.findOne({ slug, id: { $ne: achievementData.id } });
+    if (slugOwner) {
+      return noStoreJson({ error: 'SLUG_CONFLICT: Another achievement already uses this slug.' }, { status: 409 });
+    }
+
+    const now = new Date().toISOString();
+    const { _id, ...cleanInput } = achievementData as Record<string, any>;
     const updated = {
-      ...achievementData,
+      ...cleanInput,
+      id: achievementData.id,
       title,
       slug,
-      updatedAt: new Date().toISOString(),
+      createdAt: existing?.createdAt || cleanInput.createdAt || now,
+      updatedAt: now,
     };
 
-    await adminRtdb.ref(`achievements/${achievementData.id}`).set(updated);
+    await col.updateOne({ id: updated.id }, { $set: updated }, { upsert: true });
 
     revalidatePath('/');
     revalidatePath('/achievements');
@@ -66,7 +79,7 @@ export async function POST(request: Request) {
 
     return noStoreJson({ success: true, achievement: updated });
   } catch (error: any) {
-    console.error('[Admin Save Achievement API Error]:', error?.message || 'Unknown error');
+    console.error('[Admin Save Achievement API Error]:', error instanceof Error ? error.name : 'UnknownError');
     return noStoreJson({ error: 'Internal server error' }, { status: 500 });
   }
 }

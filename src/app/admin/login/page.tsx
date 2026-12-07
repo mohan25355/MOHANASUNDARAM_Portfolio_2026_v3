@@ -4,9 +4,14 @@ import React, { useState, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, ShieldAlert, Eye, EyeOff, Lock } from 'lucide-react';
+import {
+  signInWithFirebaseForSession,
+  logoutFirebaseClient,
+  FirebaseLoginError,
+} from '@/lib/firebase/auth';
 
 export default function AdminLoginPage() {
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -19,9 +24,9 @@ export default function AdminLoginPage() {
 
     if (submittingRef.current || isLoading) return;
 
-    const trimmedUser = username.trim();
-    if (!trimmedUser || !password) {
-      setErrorMsg('Please enter both username and password.');
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password) {
+      setErrorMsg('Please enter both email and password.');
       return;
     }
 
@@ -30,26 +35,28 @@ export default function AdminLoginPage() {
     setErrorMsg('');
 
     try {
-      const res = await fetch('/api/auth/login', {
+      // Stage 1: Authenticate with Firebase Web SDK (in-memory only, no persistent client tokens)
+      const { idToken } = await signInWithFirebaseForSession(trimmedEmail, password);
+
+      // Stage 2: Verify Firebase ID token server-side + enforce owner policy + mint HTTP-only cookie
+      const res = await fetch('/api/auth/session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username: trimmedUser,
-          password,
-        }),
+        body: JSON.stringify({ idToken }),
       });
 
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
+        await logoutFirebaseClient();
         if (res.status === 429) {
           setErrorMsg(
             data.error || 'Too many failed login attempts. Please try again later.'
           );
         } else if (res.status === 503) {
           setErrorMsg('Authentication service is temporarily unavailable.');
-        } else if (res.status === 400) {
-          setErrorMsg(data.error || 'Please enter both username and password.');
+        } else if (res.status === 403) {
+          setErrorMsg('Unauthorized administrator account.');
         } else if (res.status >= 500) {
           setErrorMsg('Unable to complete sign in right now. Please try again.');
         } else {
@@ -63,8 +70,13 @@ export default function AdminLoginPage() {
       setPassword('');
       router.replace('/admin');
       router.refresh();
-    } catch {
-      setErrorMsg('Unable to complete sign in. Please try again.');
+    } catch (err: any) {
+      await logoutFirebaseClient();
+      if (err instanceof FirebaseLoginError) {
+        setErrorMsg(err.message);
+      } else {
+        setErrorMsg('Unable to complete sign in. Please try again.');
+      }
       setIsLoading(false);
       submittingRef.current = false;
     }
@@ -106,21 +118,21 @@ export default function AdminLoginPage() {
         <form onSubmit={handleLogin} className="space-y-5" autoComplete="off" noValidate>
           <div>
             <label
-              htmlFor="admin-username"
+              htmlFor="admin-email"
               className="block text-xs font-mono text-neutral-400 uppercase mb-2"
             >
-              Username
+              Email
             </label>
             <input
-              id="admin-username"
-              name="username"
-              type="text"
-              value={username}
+              id="admin-email"
+              name="admin_email"
+              type="email"
+              value={email}
               onChange={(e) => {
-                setUsername(e.target.value);
+                setEmail(e.target.value);
                 if (errorMsg) setErrorMsg('');
               }}
-              placeholder="Enter username"
+              placeholder="Enter admin email"
               autoComplete="off"
               data-lpignore="true"
               data-1p-ignore="true"
@@ -144,7 +156,7 @@ export default function AdminLoginPage() {
             <div className="relative">
               <input
                 id="admin-password"
-                name="password"
+                name="admin_password"
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => {

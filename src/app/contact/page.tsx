@@ -81,15 +81,6 @@ export default function ContactPage() {
       return;
     }
 
-    if (!SERVICE_ID || !TEMPLATE_ID || !PUBLIC_KEY) {
-      if (process.env.NODE_ENV === 'development') {
-        console.warn('[CONTACT] EMAILJS_NOT_CONFIGURED — set NEXT_PUBLIC_EMAILJS_* in .env.local');
-      }
-      setStatus('error');
-      setValidationError('Contact service is temporarily unavailable. Please email directly.');
-      return;
-    }
-
     submittingRef.current = true;
     setStatus('sending');
 
@@ -106,16 +97,49 @@ export default function ContactPage() {
       source: 'Mohanasundaram B Portfolio',
     };
 
+    let storedInDb = false;
+    let sentViaEmailJs = false;
+
     try {
-      await emailjs.send(SERVICE_ID, TEMPLATE_ID, templateParams, {
-        publicKey: PUBLIC_KEY,
-      });
-      setStatus('success');
-      setName('');
-      setEmail('');
-      setSubject('');
-      setMessage('');
-    } catch (error: any) {
+      const apiPromise = fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          subject: subject.trim(),
+          message: message.trim(),
+          website: honeypot,
+        }),
+      })
+        .then((res) => {
+          if (res.ok) storedInDb = true;
+          return res;
+        })
+        .catch(() => null);
+
+      const emailPromise =
+        SERVICE_ID && TEMPLATE_ID && PUBLIC_KEY
+          ? emailjs
+              .send(SERVICE_ID, TEMPLATE_ID, templateParams, { publicKey: PUBLIC_KEY })
+              .then(() => {
+                sentViaEmailJs = true;
+              })
+              .catch(() => null)
+          : Promise.resolve();
+
+      await Promise.all([apiPromise, emailPromise]);
+
+      if (storedInDb || sentViaEmailJs) {
+        setStatus('success');
+        setName('');
+        setEmail('');
+        setSubject('');
+        setMessage('');
+      } else {
+        setStatus('error');
+      }
+    } catch {
       setStatus('error');
     } finally {
       submittingRef.current = false;

@@ -10,14 +10,21 @@ interface JsonLdProps {
 export const JsonLd: React.FC<JsonLdProps> = ({
   profile,
   socialLinks,
-  siteUrl = 'https://mohanasundaram.dev',
+  siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://mohanasundaram.site',
 }) => {
   const contact = profile.contact;
   const sameAsUrls = [
     contact.socials.linkedin,
     contact.socials.github,
     contact.socials.instagram,
-  ];
+    ...socialLinks.filter((s) => s.visible && s.url).map((s) => s.url),
+  ].filter((url, i, arr) => Boolean(url) && arr.indexOf(url) === i);
+
+  const imageUrl = profile.portraitUrl
+    ? profile.portraitUrl.startsWith('http')
+      ? profile.portraitUrl
+      : `${siteUrl}${profile.portraitUrl.startsWith('/') ? '' : '/'}${profile.portraitUrl}`
+    : `${siteUrl}/og-image.png`;
 
   const personSchema = {
     '@context': 'https://schema.org',
@@ -25,7 +32,7 @@ export const JsonLd: React.FC<JsonLdProps> = ({
     name: profile.name,
     alternateName: profile.shortName,
     url: siteUrl,
-    image: `${siteUrl}${profile.portraitUrl}`,
+    image: imageUrl,
     jobTitle: profile.currentRole,
     description: profile.headline,
     email: `mailto:${contact.email}`,

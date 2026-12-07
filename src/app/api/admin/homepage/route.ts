@@ -1,7 +1,8 @@
 import { revalidatePath } from 'next/cache';
 import { guardAdminApi } from '@/lib/auth/adminApiHelper';
 import { noStoreJson } from '@/lib/auth/csrf';
-import { adminRtdb, isFirebaseAdminConfigured } from '@/lib/firebase/admin';
+import { isMongoDbConfigured } from '@/lib/mongodb/client';
+import { COLLECTIONS, getReadyCollection } from '@/lib/mongodb/collections';
 import { serverDataService } from '@/lib/services/serverDataService';
 import { sanitizeString } from '@/lib/auth/validation';
 
@@ -22,9 +23,9 @@ export async function PUT(request: Request) {
   if (!guard.ok) return guard.response;
 
   try {
-    if (!adminRtdb || !isFirebaseAdminConfigured()) {
+    if (!isMongoDbConfigured()) {
       return noStoreJson(
-        { error: 'DATABASE_UNAVAILABLE: Firebase Admin RTDB is not configured.' },
+        { error: 'DATABASE_UNAVAILABLE: MongoDB is not configured.' },
         { status: 503 }
       );
     }
@@ -60,12 +61,19 @@ export async function PUT(request: Request) {
       updatedAt: new Date().toISOString(),
     };
 
-    await adminRtdb.ref(`site/homepageSections/${sectionKey}`).set(updated);
+    const nextSections = { ...currentSections, [sectionKey]: updated };
+    const col = await getReadyCollection(COLLECTIONS.SITE_SETTINGS);
+    await col.updateOne(
+      { _id: 'homepage_sections' as any },
+      { $set: { _id: 'homepage_sections', sections: nextSections, updatedAt: new Date().toISOString() } },
+      { upsert: true }
+    );
 
     revalidatePath('/');
 
     return noStoreJson({ success: true, section: updated });
-  } catch {
+  } catch (err) {
+    console.error('[Admin Homepage API Error]:', err instanceof Error ? err.name : 'UnknownError');
     return noStoreJson({ error: 'Internal server error' }, { status: 500 });
   }
 }

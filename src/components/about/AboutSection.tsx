@@ -43,19 +43,19 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ profile }) => {
 
                   <div className="relative z-10 my-auto py-8">
                     <span className="text-5xl font-mono font-extrabold text-neutral-900 block mb-2">
-                      8.7
+                      {profile.cgpa}
                     </span>
                     <p className="text-xs font-mono uppercase tracking-wider text-neutral-600 font-semibold">
                       Academic CGPA
                     </p>
                     <p className="text-xs text-neutral-500 mt-1">
-                      B.E. Computer Science &amp; Engineering
+                      {profile.degree}
                     </p>
                   </div>
 
                   <div className="relative z-10 pt-6 border-t border-black/10 flex items-center justify-between text-xs font-mono text-neutral-600">
-                    <span>Mailam Engineering College</span>
-                    <span>Class of 2028</span>
+                    <span>{profile.college}</span>
+                    <span>Class of {profile.graduationYear}</span>
                   </div>
                 </div>
               )}
@@ -120,7 +120,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ profile }) => {
                     Degree &amp; Major
                   </span>
                   <span className="text-base font-semibold text-neutral-950">
-                    B.E. Computer Science &amp; Engineering
+                    {profile.degree}
                   </span>
                 </div>
 
@@ -129,7 +129,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ profile }) => {
                     Institution
                   </span>
                   <span className="text-base font-semibold text-neutral-950">
-                    Mailam Engineering College
+                    {profile.college}
                   </span>
                 </div>
 
@@ -138,7 +138,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ profile }) => {
                     Academic Standing
                   </span>
                   <span className="text-base font-semibold text-neutral-950">
-                    CGPA 8.7 (Class of 2028)
+                    CGPA {profile.cgpa} (Class of {profile.graduationYear})
                   </span>
                 </div>
 
@@ -147,7 +147,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ profile }) => {
                     Primary Location
                   </span>
                   <span className="text-base font-semibold text-neutral-950">
-                    Tamil Nadu, India
+                    {profile.location}
                   </span>
                 </div>
               </div>

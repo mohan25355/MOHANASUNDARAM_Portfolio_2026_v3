@@ -3,7 +3,8 @@ import { guardAdminApi } from '@/lib/auth/adminApiHelper';
 import { noStoreJson } from '@/lib/auth/csrf';
 import { isValidEntityId, sanitizeString } from '@/lib/auth/validation';
 import { verifyFileMagicBytes } from '@/lib/utils/fileMagicBytes';
-import { adminRtdb } from '@/lib/firebase/admin';
+import { isMongoDbConfigured } from '@/lib/mongodb/client';
+import { COLLECTIONS, getReadyCollection } from '@/lib/mongodb/collections';
 import { getGridFSBucket } from '@/lib/mongodb/gridfs';
 import { findMediaReferences } from '@/lib/services/mediaReference.service';
 import { revalidatePath } from 'next/cache';
@@ -29,6 +30,10 @@ export async function POST(request: Request) {
   if (!guard.ok) return guard.response;
 
   try {
+    if (!isMongoDbConfigured()) {
+      return noStoreJson({ error: 'DATABASE_UNAVAILABLE: MongoDB is not configured.' }, { status: 503 });
+    }
+
     const adminUser = guard.admin;
 
     const formData = await request.formData();
@@ -67,7 +72,6 @@ export async function POST(request: Request) {
       );
     }
 
-    // Read binary buffer and verify magic bytes against declared MIME type
     const buffer = Buffer.from(await file.arrayBuffer());
     if (!verifyFileMagicBytes(buffer, file.type)) {
       return noStoreJson(
@@ -76,126 +80,69 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!adminRtdb) {
-      return noStoreJson({ error: 'ADMIN_RTDB_UNAVAILABLE: Realtime Database SDK offline' }, { status: 503 });
-    }
-
-    let rtdbPath = '';
-    let targetRef: any = null;
     let oldFileId = '';
     let slug = '';
 
     if (entityType === 'project' && entityId) {
-      rtdbPath = `projects/${entityId}`;
-      targetRef = adminRtdb.ref(rtdbPath);
-      let snap = await targetRef.get();
-
-      if (!snap.exists()) {
+      const col = await getReadyCollection(COLLECTIONS.PROJECTS);
+      let doc = await col.findOne({ id: entityId });
+      if (!doc) {
         const templateItem = INITIAL_PROJECTS.find((p) => p.id === entityId || p.slug === entityId);
         if (templateItem) {
           const now = new Date().toISOString();
-          await targetRef.set({
-            ...templateItem,
-            id: entityId,
-            createdAt: now,
-            updatedAt: now,
-          });
-          snap = await targetRef.get();
+          await col.insertOne({ ...templateItem, id: entityId, createdAt: now, updatedAt: now });
+          doc = await col.findOne({ id: entityId });
         }
       }
-
-      if (!snap.exists()) {
-        return noStoreJson(
-          {
-            error: `ENTITY_NOT_FOUND: Project ${entityId} does not exist in Realtime Database.`,
-            operation: 'PROJECT_MEDIA_UPLOAD',
-          },
-          { status: 404 }
-        );
+      if (!doc) {
+        return noStoreJson({ error: `ENTITY_NOT_FOUND: Project ${entityId} does not exist.` }, { status: 404 });
       }
-      const val = snap.val();
-      oldFileId = val.coverImageFileId || '';
-      slug = val.slug || '';
+      oldFileId = (doc.coverImageFileId as string) || '';
+      slug = (doc.slug as string) || '';
     } else if (entityType === 'achievement' && entityId) {
-      rtdbPath = `achievements/${entityId}`;
-      targetRef = adminRtdb.ref(rtdbPath);
-      let snap = await targetRef.get();
-
-      if (!snap.exists()) {
+      const col = await getReadyCollection(COLLECTIONS.ACHIEVEMENTS);
+      let doc = await col.findOne({ id: entityId });
+      if (!doc) {
         const templateItem = INITIAL_ACHIEVEMENTS.find((a) => a.id === entityId || a.slug === entityId);
         if (templateItem) {
           const now = new Date().toISOString();
-          await targetRef.set({
-            ...templateItem,
-            id: entityId,
-            createdAt: now,
-            updatedAt: now,
-          });
-          snap = await targetRef.get();
+          await col.insertOne({ ...templateItem, id: entityId, createdAt: now, updatedAt: now });
+          doc = await col.findOne({ id: entityId });
         }
       }
-
-      if (!snap.exists()) {
-        return noStoreJson(
-          {
-            error: `ENTITY_NOT_FOUND: Achievement ${entityId} does not exist in Realtime Database.`,
-            operation: 'ACHIEVEMENT_MEDIA_UPLOAD',
-          },
-          { status: 404 }
-        );
+      if (!doc) {
+        return noStoreJson({ error: `ENTITY_NOT_FOUND: Achievement ${entityId} does not exist.` }, { status: 404 });
       }
-      const val = snap.val();
-      oldFileId = mediaType === 'certificate' ? val.certificateFileId : val.coverImageFileId;
-      slug = val.slug || '';
+      oldFileId =
+        mediaType === 'certificate'
+          ? (doc.certificateFileId as string) || ''
+          : (doc.coverImageFileId as string) || '';
+      slug = (doc.slug as string) || '';
     } else if (entityType === 'intellectual-property' && entityId) {
-      rtdbPath = `intellectualProperty/${entityId}`;
-      targetRef = adminRtdb.ref(rtdbPath);
-      let snap = await targetRef.get();
-
-      if (!snap.exists()) {
+      const col = await getReadyCollection(COLLECTIONS.INTELLECTUAL_PROPERTY);
+      let doc = await col.findOne({ id: entityId });
+      if (!doc) {
         const templateItem = INITIAL_IP_RECORDS.find((ip) => ip.id === entityId || ip.slug === entityId);
         if (templateItem) {
           const now = new Date().toISOString();
-          await targetRef.set({
-            ...templateItem,
-            id: entityId,
-            createdAt: now,
-            updatedAt: now,
-          });
-          snap = await targetRef.get();
+          await col.insertOne({ ...templateItem, id: entityId, createdAt: now, updatedAt: now });
+          doc = await col.findOne({ id: entityId });
         }
       }
-
-      if (!snap.exists()) {
-        return noStoreJson(
-          {
-            error: `ENTITY_NOT_FOUND: IP Record ${entityId} does not exist in Realtime Database.`,
-            operation: 'IP_MEDIA_UPLOAD',
-          },
-          { status: 404 }
-        );
+      if (!doc) {
+        return noStoreJson({ error: `ENTITY_NOT_FOUND: IP Record ${entityId} does not exist.` }, { status: 404 });
       }
-      const val = snap.val();
-      oldFileId = val.documentFileId || '';
-      slug = val.slug || '';
+      oldFileId = (doc.documentFileId as string) || '';
+      slug = (doc.slug as string) || '';
     } else if (entityType === 'profile') {
-      rtdbPath = 'site/profile';
-      targetRef = adminRtdb.ref(rtdbPath);
-      let snap = await targetRef.get();
-
-      if (!snap.exists()) {
+      const col = await getReadyCollection(COLLECTIONS.SITE_SETTINGS);
+      let doc = await col.findOne({ _id: 'profile' as any });
+      if (!doc) {
         const now = new Date().toISOString();
-        await targetRef.set({
-          ...INITIAL_PROFILE,
-          createdAt: now,
-          updatedAt: now,
-        });
-        snap = await targetRef.get();
+        await col.insertOne({ _id: 'profile' as any, ...INITIAL_PROFILE, createdAt: now, updatedAt: now });
+        doc = await col.findOne({ _id: 'profile' as any });
       }
-
-      if (snap.exists()) {
-        oldFileId = snap.val().portraitFileId || '';
-      }
+      oldFileId = (doc?.portraitFileId as string) || '';
     }
 
     const safeFilename = (file.name || 'upload').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120);
@@ -206,7 +153,7 @@ export async function POST(request: Request) {
         entityType,
         entityId,
         mediaType,
-        uploadedBy: adminUser.username,
+        uploadedBy: adminUser.uid,
         uploadedAt: new Date().toISOString(),
         originalName: safeFilename,
       },
@@ -222,58 +169,63 @@ export async function POST(request: Request) {
 
     const newFileId = uploadStream.id.toString();
     const mediaUrl = `/api/media/${newFileId}`;
+    const now = new Date().toISOString();
 
-    if (targetRef) {
-      const now = new Date().toISOString();
-      if (entityType === 'project') {
-        await targetRef.update({
-          coverImageFileId: newFileId,
-          coverImage: mediaUrl,
-          coverImageUrl: mediaUrl,
-          coverImageAlt: altText || `${entityId} cover image`,
-          coverImageUpdatedAt: now,
-          updatedAt: now,
-        });
-
-        revalidatePath('/');
-        revalidatePath('/projects');
-        if (slug) revalidatePath(`/projects/${slug}`);
-      } else if (entityType === 'achievement') {
-        if (mediaType === 'certificate') {
-          await targetRef.update({
-            certificateFileId: newFileId,
-            certificateUrl: mediaUrl,
-            updatedAt: now,
-          });
-        } else {
-          await targetRef.update({
+    if (entityType === 'project' && entityId) {
+      const col = await getReadyCollection(COLLECTIONS.PROJECTS);
+      await col.updateOne(
+        { id: entityId },
+        {
+          $set: {
             coverImageFileId: newFileId,
             coverImage: mediaUrl,
             coverImageUrl: mediaUrl,
+            coverImageAlt: altText || `${entityId} cover image`,
+            coverImageUpdatedAt: now,
             updatedAt: now,
-          });
+          },
         }
-
-        revalidatePath('/');
-        revalidatePath('/achievements');
-        if (slug) revalidatePath(`/achievements/${slug}`);
-      } else if (entityType === 'intellectual-property') {
-        await targetRef.update({
-          documentFileId: newFileId,
-          documentUrl: mediaUrl,
-          updatedAt: now,
-        });
-
-        revalidatePath('/');
-      } else if (entityType === 'profile') {
-        await targetRef.update({
-          portraitFileId: newFileId,
-          portraitUrl: mediaUrl,
-          updatedAt: now,
-        });
-
-        revalidatePath('/');
+      );
+      revalidatePath('/');
+      revalidatePath('/projects');
+      if (slug) revalidatePath(`/projects/${slug}`);
+    } else if (entityType === 'achievement' && entityId) {
+      const col = await getReadyCollection(COLLECTIONS.ACHIEVEMENTS);
+      if (mediaType === 'certificate') {
+        await col.updateOne(
+          { id: entityId },
+          { $set: { certificateFileId: newFileId, certificateUrl: mediaUrl, updatedAt: now } }
+        );
+      } else {
+        await col.updateOne(
+          { id: entityId },
+          {
+            $set: {
+              coverImageFileId: newFileId,
+              coverImage: mediaUrl,
+              coverImageUrl: mediaUrl,
+              updatedAt: now,
+            },
+          }
+        );
       }
+      revalidatePath('/');
+      revalidatePath('/achievements');
+      if (slug) revalidatePath(`/achievements/${slug}`);
+    } else if (entityType === 'intellectual-property' && entityId) {
+      const col = await getReadyCollection(COLLECTIONS.INTELLECTUAL_PROPERTY);
+      await col.updateOne(
+        { id: entityId },
+        { $set: { documentFileId: newFileId, documentUrl: mediaUrl, updatedAt: now } }
+      );
+      revalidatePath('/');
+    } else if (entityType === 'profile') {
+      const col = await getReadyCollection(COLLECTIONS.SITE_SETTINGS);
+      await col.updateOne(
+        { _id: 'profile' as any },
+        { $set: { portraitFileId: newFileId, portraitUrl: mediaUrl, updatedAt: now } }
+      );
+      revalidatePath('/');
     }
 
     if (oldFileId && ObjectId.isValid(oldFileId)) {
@@ -283,7 +235,7 @@ export async function POST(request: Request) {
           await bucket.delete(new ObjectId(oldFileId));
         }
       } catch (err) {
-        console.warn('[Safe Delete Old GridFS File Warning]:', err);
+        console.warn('[Safe Delete Old GridFS File Warning]:', err instanceof Error ? err.name : 'UnknownError');
       }
     }
 
@@ -295,10 +247,10 @@ export async function POST(request: Request) {
         filename: safeFilename,
         contentType: file.type,
       },
-      message: 'File uploaded to GridFS and RTDB updated successfully.',
+      message: 'File uploaded to GridFS and MongoDB updated successfully.',
     });
   } catch (error: any) {
-    console.error('[Admin GridFS Upload API Error]:', error?.message || 'Unknown error');
+    console.error('[Admin GridFS Upload API Error]:', error instanceof Error ? error.name : 'UnknownError');
     return noStoreJson({ error: 'GRIDFS_UPLOAD_FAILED' }, { status: 500 });
   }
 }

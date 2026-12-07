@@ -6,13 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
-    "hash-password": "node scripts/hash-password.mjs"
+    "lint": "next lint"
   },
   "dependencies": {
     "@emailjs/browser": "^4.4.1",
-    "argon2": "^0.45.2",
-    "bcryptjs": "^3.0.3",
     "firebase": "^12.17.0",
     "firebase-admin": "^14.2.0",
     "framer-motion": "^11.11.17",
@@ -24,7 +21,6 @@
     "server-only": "^0.0.1"
   },
   "devDependencies": {
-    "@types/bcryptjs": "^2.4.6",
     "@types/node": "^20.17.6",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",

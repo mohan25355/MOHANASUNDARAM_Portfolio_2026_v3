@@ -1,11 +1,10 @@
 /**
- * SERVER-SIDE DATA SERVICE
- * Uses Firebase Admin SDK for reliable SSR reads.
+ * SERVER-SIDE DATA SERVICE (MongoDB Atlas)
  * Import ONLY in Server Components, Route Handlers, and Server Actions.
- * Never import in 'use client' components.
  */
 import 'server-only';
-import { adminRtdb, isFirebaseAdminConfigured } from '@/lib/firebase/admin';
+import { isMongoDbConfigured } from '@/lib/mongodb/client';
+import { COLLECTIONS, getReadyCollection } from '@/lib/mongodb/collections';
 import {
   INITIAL_PROFILE,
   INITIAL_PROJECTS,
@@ -27,29 +26,25 @@ import type {
   SocialLink,
   IntellectualPropertyRecord,
   HomepageSectionConfig,
+  ContactMessage,
 } from '@/types';
 
-/** Safely read a RTDB path. Returns null on any error. */
-async function rtdbGet(path: string): Promise<any | null> {
-  if (!adminRtdb || !isFirebaseAdminConfigured()) return null;
-  try {
-    const snap = await adminRtdb.ref(path).get();
-    return snap.exists() ? snap.val() : null;
-  } catch (err) {
-    console.warn(`[ServerDataService] RTDB read failed for "${path}":`, err);
-    return null;
-  }
+function stripMongoId<T extends Record<string, any>>(doc: T): Omit<T, '_id'> {
+  const { _id, ...rest } = doc;
+  return rest;
 }
 
-function normalizeProfile(raw: any): Profile {
-  const base = { ...INITIAL_PROFILE, ...raw };
-  const rawContact = raw?.contact || {};
-  const rawSocials = rawContact.socials || raw?.socials || {};
+export function normalizeProfile(raw: any): Profile {
+  const cleaned = raw ? stripMongoId(raw) : {};
+  const base = { ...INITIAL_PROFILE, ...cleaned };
+  const rawContact = cleaned?.contact || {};
+  const rawSocials = rawContact.socials || cleaned?.socials || {};
 
-  const email = rawContact.email || raw?.email || INITIAL_PROFILE.contact.email;
-  const phone = rawContact.phone || raw?.phone || INITIAL_PROFILE.contact.phone;
-  const phoneDisplay = rawContact.phoneDisplay || raw?.phoneDisplay || INITIAL_PROFILE.contact.phoneDisplay;
-  const whatsapp = rawContact.whatsapp || raw?.whatsapp || INITIAL_PROFILE.contact.whatsapp;
+  const email = rawContact.email || cleaned?.email || INITIAL_PROFILE.contact.email;
+  const phone = rawContact.phone || cleaned?.phone || INITIAL_PROFILE.contact.phone;
+  const phoneDisplay =
+    rawContact.phoneDisplay || cleaned?.phoneDisplay || INITIAL_PROFILE.contact.phoneDisplay;
+  const whatsapp = rawContact.whatsapp || cleaned?.whatsapp || INITIAL_PROFILE.contact.whatsapp;
 
   const socials = {
     linkedin: rawSocials.linkedin || INITIAL_PROFILE.contact.socials.linkedin,
@@ -70,126 +65,195 @@ function normalizeProfile(raw: any): Profile {
 }
 
 export const serverDataService = {
-  // ─── HOMEPAGE SECTIONS ─────────────────────────────────────────────────────
   async getHomepageSections(): Promise<Record<string, HomepageSectionConfig>> {
-    const val = await rtdbGet('site/homepageSections');
-    return val ?? { ...INITIAL_HOMEPAGE_SECTIONS };
+    if (!isMongoDbConfigured()) return { ...INITIAL_HOMEPAGE_SECTIONS };
+    try {
+      const col = await getReadyCollection(COLLECTIONS.SITE_SETTINGS);
+      const doc = await col.findOne({ _id: 'homepage_sections' as any });
+      return (doc?.sections as Record<string, HomepageSectionConfig>) ?? { ...INITIAL_HOMEPAGE_SECTIONS };
+    } catch (err) {
+      console.warn('[ServerDataService] getHomepageSections fallback:', err instanceof Error ? err.name : 'UnknownError');
+      return { ...INITIAL_HOMEPAGE_SECTIONS };
+    }
   },
 
-  // ─── PROFILE ────────────────────────────────────────────────────────────────
   async getProfile(): Promise<Profile> {
-    const val = await rtdbGet('site/profile');
-    return normalizeProfile(val);
+    if (!isMongoDbConfigured()) return normalizeProfile(INITIAL_PROFILE);
+    try {
+      const col = await getReadyCollection(COLLECTIONS.SITE_SETTINGS);
+      const doc = await col.findOne({ _id: 'profile' as any });
+      return normalizeProfile(doc);
+    } catch (err) {
+      console.warn('[ServerDataService] getProfile fallback:', err instanceof Error ? err.name : 'UnknownError');
+      return normalizeProfile(INITIAL_PROFILE);
+    }
   },
 
-  // ─── PROJECTS ───────────────────────────────────────────────────────────────
   async getProjects(onlyPublished = false): Promise<Project[]> {
-    const val = await rtdbGet('projects');
-    if (val) {
-      const items: Project[] = Object.entries(val).map(([id, item]: [string, any]) => ({
-        ...item,
-        id,
-      }));
-      const filtered = onlyPublished ? items.filter((p) => p.published !== false) : items;
-      return filtered.sort(
+    if (!isMongoDbConfigured()) {
+      const fallback = onlyPublished
+        ? INITIAL_PROJECTS.filter((p) => p.published !== false)
+        : INITIAL_PROJECTS;
+      return [...fallback].sort((a, b) => a.sortOrder - b.sortOrder);
+    }
+    try {
+      const col = await getReadyCollection(COLLECTIONS.PROJECTS);
+      const query = onlyPublished ? { published: { $ne: false } } : {};
+      const docs = await col.find(query, { projection: { _id: 0 } }).toArray();
+      const items = docs as unknown as Project[];
+      return items.sort(
         (a, b) => (a.homepageOrder ?? a.sortOrder ?? 99) - (b.homepageOrder ?? b.sortOrder ?? 99)
       );
+    } catch (err) {
+      console.warn('[ServerDataService] getProjects fallback:', err instanceof Error ? err.name : 'UnknownError');
+      const fallback = onlyPublished
+        ? INITIAL_PROJECTS.filter((p) => p.published !== false)
+        : INITIAL_PROJECTS;
+      return [...fallback].sort((a, b) => a.sortOrder - b.sortOrder);
     }
-    const fallback = onlyPublished ? INITIAL_PROJECTS.filter((p) => p.published !== false) : INITIAL_PROJECTS;
-    return [...fallback].sort((a, b) => a.sortOrder - b.sortOrder);
   },
 
   async getProjectBySlug(slug: string): Promise<Project | null> {
-    const projects = await this.getProjects(false);
-    return projects.find((p) => p.slug === slug) ?? null;
+    if (!isMongoDbConfigured()) {
+      return INITIAL_PROJECTS.find((p) => p.slug === slug) ?? null;
+    }
+    try {
+      const col = await getReadyCollection(COLLECTIONS.PROJECTS);
+      const doc = await col.findOne({ slug }, { projection: { _id: 0 } });
+      return (doc as unknown as Project) ?? null;
+    } catch (err) {
+      console.warn('[ServerDataService] getProjectBySlug fallback:', err instanceof Error ? err.name : 'UnknownError');
+      return INITIAL_PROJECTS.find((p) => p.slug === slug) ?? null;
+    }
   },
 
-  // ─── ACHIEVEMENTS ───────────────────────────────────────────────────────────
   async getAchievements(onlyPublished = false): Promise<Achievement[]> {
-    const val = await rtdbGet('achievements');
-    if (val) {
-      const items: Achievement[] = Object.entries(val).map(([id, item]: [string, any]) => ({
-        ...item,
-        id,
-      }));
-      const filtered = onlyPublished ? items.filter((a) => a.published !== false) : items;
-      return filtered.sort(
+    if (!isMongoDbConfigured()) {
+      const fallback = onlyPublished
+        ? INITIAL_ACHIEVEMENTS.filter((a) => a.published !== false)
+        : INITIAL_ACHIEVEMENTS;
+      return [...fallback].sort((a, b) => a.sortOrder - b.sortOrder);
+    }
+    try {
+      const col = await getReadyCollection(COLLECTIONS.ACHIEVEMENTS);
+      const query = onlyPublished ? { published: { $ne: false } } : {};
+      const docs = await col.find(query, { projection: { _id: 0 } }).toArray();
+      const items = docs as unknown as Achievement[];
+      return items.sort(
         (a, b) => (a.homepageOrder ?? a.sortOrder ?? 99) - (b.homepageOrder ?? b.sortOrder ?? 99)
       );
+    } catch (err) {
+      console.warn('[ServerDataService] getAchievements fallback:', err instanceof Error ? err.name : 'UnknownError');
+      const fallback = onlyPublished
+        ? INITIAL_ACHIEVEMENTS.filter((a) => a.published !== false)
+        : INITIAL_ACHIEVEMENTS;
+      return [...fallback].sort((a, b) => a.sortOrder - b.sortOrder);
     }
-    const fallback = onlyPublished ? INITIAL_ACHIEVEMENTS.filter((a) => a.published !== false) : INITIAL_ACHIEVEMENTS;
-    return [...fallback].sort((a, b) => a.sortOrder - b.sortOrder);
   },
 
   async getAchievementBySlug(slug: string): Promise<Achievement | null> {
-    const items = await this.getAchievements(false);
-    return items.find((a) => a.slug === slug) ?? null;
+    if (!isMongoDbConfigured()) {
+      return INITIAL_ACHIEVEMENTS.find((a) => a.slug === slug) ?? null;
+    }
+    try {
+      const col = await getReadyCollection(COLLECTIONS.ACHIEVEMENTS);
+      const doc = await col.findOne({ slug }, { projection: { _id: 0 } });
+      return (doc as unknown as Achievement) ?? null;
+    } catch (err) {
+      console.warn('[ServerDataService] getAchievementBySlug fallback:', err instanceof Error ? err.name : 'UnknownError');
+      return INITIAL_ACHIEVEMENTS.find((a) => a.slug === slug) ?? null;
+    }
   },
 
-  // ─── SKILLS ────────────────────────────────────────────────────────────────
   async getSkillCategories(): Promise<SkillCategory[]> {
-    const val = await rtdbGet('skillCategories');
-    if (val) {
-      const items: SkillCategory[] = Object.entries(val).map(([id, item]: [string, any]) => ({
-        ...item,
-        id,
-      }));
-      return items.sort((a, b) => a.number.localeCompare(b.number));
+    if (!isMongoDbConfigured()) return [...INITIAL_SKILLS];
+    try {
+      const col = await getReadyCollection(COLLECTIONS.SKILLS);
+      const docs = await col.find({}, { projection: { _id: 0 } }).sort({ number: 1 }).toArray();
+      return docs as unknown as SkillCategory[];
+    } catch (err) {
+      console.warn('[ServerDataService] getSkillCategories fallback:', err instanceof Error ? err.name : 'UnknownError');
+      return [...INITIAL_SKILLS];
     }
-    return [...INITIAL_SKILLS];
   },
 
-  // ─── EXPERIENCE ────────────────────────────────────────────────────────────
   async getExperience(): Promise<ExperienceItem[]> {
-    const val = await rtdbGet('journey');
-    if (val) {
-      const items: ExperienceItem[] = Object.entries(val).map(([id, item]: [string, any]) => ({
-        ...item,
-        id,
-      }));
-      return items.sort((a, b) => a.sortOrder - b.sortOrder);
+    if (!isMongoDbConfigured()) {
+      return [...INITIAL_EXPERIENCE].sort((a, b) => a.sortOrder - b.sortOrder);
     }
-    return [...INITIAL_EXPERIENCE].sort((a, b) => a.sortOrder - b.sortOrder);
+    try {
+      const col = await getReadyCollection(COLLECTIONS.EXPERIENCES);
+      const docs = await col.find({}, { projection: { _id: 0 } }).sort({ sortOrder: 1 }).toArray();
+      return docs as unknown as ExperienceItem[];
+    } catch (err) {
+      console.warn('[ServerDataService] getExperience fallback:', err instanceof Error ? err.name : 'UnknownError');
+      return [...INITIAL_EXPERIENCE].sort((a, b) => a.sortOrder - b.sortOrder);
+    }
   },
 
-  // ─── TESTIMONIALS ──────────────────────────────────────────────────────────
   async getTestimonials(onlyPublished = false): Promise<Testimonial[]> {
-    const val = await rtdbGet('testimonials');
-    if (val) {
-      const items: Testimonial[] = Object.entries(val).map(([id, item]: [string, any]) => ({
-        ...item,
-        id,
-      }));
-      return onlyPublished ? items.filter((t) => t.published) : items;
+    if (!isMongoDbConfigured()) {
+      const fallback = onlyPublished
+        ? INITIAL_TESTIMONIALS.filter((t) => t.published)
+        : INITIAL_TESTIMONIALS;
+      return [...fallback];
     }
-    const fallback = onlyPublished ? INITIAL_TESTIMONIALS.filter((t) => t.published) : INITIAL_TESTIMONIALS;
-    return [...fallback];
+    try {
+      const col = await getReadyCollection(COLLECTIONS.TESTIMONIALS);
+      const query = onlyPublished ? { published: true } : {};
+      const docs = await col.find(query, { projection: { _id: 0 } }).toArray();
+      return docs as unknown as Testimonial[];
+    } catch (err) {
+      console.warn('[ServerDataService] getTestimonials fallback:', err instanceof Error ? err.name : 'UnknownError');
+      const fallback = onlyPublished
+        ? INITIAL_TESTIMONIALS.filter((t) => t.published)
+        : INITIAL_TESTIMONIALS;
+      return [...fallback];
+    }
   },
 
-  // ─── SOCIAL LINKS ──────────────────────────────────────────────────────────
   async getSocialLinks(onlyVisible = true): Promise<SocialLink[]> {
-    const val = await rtdbGet('socialLinks');
-    if (val) {
-      const items: SocialLink[] = Object.entries(val).map(([id, item]: [string, any]) => ({
-        ...item,
-        id,
-      }));
-      const filtered = onlyVisible ? items.filter((s) => s.visible) : items;
-      return filtered.sort((a, b) => a.sortOrder - b.sortOrder);
+    if (!isMongoDbConfigured()) {
+      const fallback = onlyVisible
+        ? INITIAL_SOCIAL_LINKS.filter((s) => s.visible)
+        : INITIAL_SOCIAL_LINKS;
+      return [...fallback].sort((a, b) => a.sortOrder - b.sortOrder);
     }
-    const fallback = onlyVisible ? INITIAL_SOCIAL_LINKS.filter((s) => s.visible) : INITIAL_SOCIAL_LINKS;
-    return [...fallback].sort((a, b) => a.sortOrder - b.sortOrder);
+    try {
+      const col = await getReadyCollection(COLLECTIONS.SOCIAL_LINKS);
+      const query = onlyVisible ? { visible: true } : {};
+      const docs = await col.find(query, { projection: { _id: 0 } }).sort({ sortOrder: 1 }).toArray();
+      return docs as unknown as SocialLink[];
+    } catch (err) {
+      console.warn('[ServerDataService] getSocialLinks fallback:', err instanceof Error ? err.name : 'UnknownError');
+      const fallback = onlyVisible
+        ? INITIAL_SOCIAL_LINKS.filter((s) => s.visible)
+        : INITIAL_SOCIAL_LINKS;
+      return [...fallback].sort((a, b) => a.sortOrder - b.sortOrder);
+    }
   },
 
-  // ─── INTELLECTUAL PROPERTY ─────────────────────────────────────────────────
   async getIPRecords(): Promise<IntellectualPropertyRecord[]> {
-    const val = await rtdbGet('intellectualProperty');
-    if (val) {
-      return Object.entries(val).map(([id, item]: [string, any]) => ({
-        ...item,
-        id,
-      })) as IntellectualPropertyRecord[];
+    if (!isMongoDbConfigured()) return [...INITIAL_IP_RECORDS];
+    try {
+      const col = await getReadyCollection(COLLECTIONS.INTELLECTUAL_PROPERTY);
+      const docs = await col.find({}, { projection: { _id: 0 } }).sort({ sortOrder: 1 }).toArray();
+      return docs as unknown as IntellectualPropertyRecord[];
+    } catch (err) {
+      console.warn('[ServerDataService] getIPRecords fallback:', err instanceof Error ? err.name : 'UnknownError');
+      return [...INITIAL_IP_RECORDS];
     }
-    return [...INITIAL_IP_RECORDS];
+  },
+
+  async getContactMessages(): Promise<ContactMessage[]> {
+    if (!isMongoDbConfigured()) return [];
+    try {
+      const col = await getReadyCollection(COLLECTIONS.CONTACT_MESSAGES);
+      const docs = await col.find({}, { projection: { _id: 0 } }).sort({ createdAt: -1 }).toArray();
+      return docs as unknown as ContactMessage[];
+    } catch (err) {
+      console.warn('[ServerDataService] getContactMessages error:', err instanceof Error ? err.name : 'UnknownError');
+      return [];
+    }
   },
 };

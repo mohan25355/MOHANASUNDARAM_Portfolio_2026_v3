@@ -1,19 +1,27 @@
 import { NextResponse } from 'next/server';
 import { serverDataService } from '@/lib/services/serverDataService';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
-  const profile = await serverDataService.getProfile();
-  const projects = await serverDataService.getProjects(true);
-  const achievements = await serverDataService.getAchievements(true);
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://mohanasundaram.site';
+  const [profile, projects, achievements, skills, allIpRecords] = await Promise.all([
+    serverDataService.getProfile(),
+    serverDataService.getProjects(true),
+    serverDataService.getAchievements(true),
+    serverDataService.getSkillCategories(),
+    serverDataService.getIPRecords(),
+  ]);
+  const ipRecords = allIpRecords.filter((ip) => ip.published !== false);
   const contact = profile.contact;
 
-  const content = `# MOHANASUNDARAM B — DIGITAL IDENTITY SUMMARY
+  const content = `# ${profile.name.toUpperCase()} — DIGITAL IDENTITY SUMMARY
 
-Name: Mohanasundaram B
-Short Name / Monogram: MB
-Primary Role: Computer Science Engineer, Full-Stack Developer, AI & IoT Explorer
-Location: Tamil Nadu, India
-Education: B.E. Computer Science and Engineering, Mailam Engineering College (Graduation Year: 2028, Academic CGPA: 8.7)
+Name: ${profile.name}
+Short Name / Monogram: ${profile.shortName}
+Primary Role: ${profile.currentRole}
+Location: ${profile.location}
+Education: ${profile.degree}, ${profile.college} (Graduation Year: ${profile.graduationYear}, Academic CGPA: ${profile.cgpa})
 Internship: Web Development Intern at OneYes InfoTech Solutions
 Primary Email: ${contact.email}
 Phone: ${contact.phoneDisplay}
@@ -23,11 +31,7 @@ GitHub: ${contact.socials.github}
 Instagram: ${contact.socials.instagram}
 
 ## Core Technical Expertise
-- Frontend: HTML5, CSS3, JavaScript, TypeScript, React.js, Next.js, Tailwind CSS
-- Backend & Database: Node.js, Express, MongoDB, Firebase, Supabase, PostgreSQL
-- Programming Languages: Python, C, C++, Java
-- Artificial Intelligence & Machine Learning: Machine Learning models, Computer Vision algorithms, TensorFlow, PyTorch
-- Tools & Hardware: Git, GitHub, ESP32 IoT Micro-controllers, Embedded C++
+${skills.map((cat) => `- ${cat.categoryName}: ${cat.skills.join(', ')}`).join('\n')}
 
 ## Key Projects
 ${projects
@@ -36,8 +40,12 @@ ${projects
       )
       .join('\n')}
 
-## Intellectual Property Patent
-- Ecovision: Leaf-Based Plant Identification and Knowledge Platform (Patent Application Publication No: 202541061145 A, Published 11 July 2025, Indian Patent Office).
+## Intellectual Property & Patents
+${ipRecords
+      .map(
+        (ip) => `- ${ip.title} (${ip.type}${ip.applicationNumber ? `, Application No: ${ip.applicationNumber}` : ''}${ip.designNumber ? `, Design No: ${ip.designNumber}` : ''}, ${ip.country})`
+      )
+      .join('\n')}
 
 ## Key Hackathons & Awards
 ${achievements
@@ -47,9 +55,9 @@ ${achievements
       .join('\n')}
 
 ## Contact & Resume
-- Portfolio Website: https://mohanasundaram.dev
+- Portfolio Website: ${siteUrl}
 - Resume Download: ${profile.resumeUrl}
-- Contact Form: https://mohanasundaram.dev/contact
+- Contact Form: ${siteUrl}/contact
 `;
 
   return new NextResponse(content, {

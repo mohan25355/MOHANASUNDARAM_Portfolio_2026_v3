@@ -6,6 +6,7 @@ import {
   RATE_LIMIT_MAX_ATTEMPTS,
   RATE_LIMIT_WINDOW_MS,
 } from './constants';
+import type { AuthDiagnosticCode } from './session';
 
 const RATE_LIMIT_COLLECTION = 'auth_rate_limits';
 let indexesEnsured = false;
@@ -14,6 +15,7 @@ export interface RateLimitCheckResult {
   allowed: boolean;
   retryAfterSeconds?: number;
   unavailable?: boolean;
+  errorCode?: AuthDiagnosticCode;
 }
 
 async function getRateLimitCollection() {
@@ -21,55 +23,90 @@ async function getRateLimitCollection() {
   const col = db.collection(RATE_LIMIT_COLLECTION);
 
   if (!indexesEnsured) {
-    await col.createIndex({ key: 1 }, { unique: true });
-    await col.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
-    indexesEnsured = true;
+    try {
+      await col.createIndex({ key: 1 }, { unique: true });
+      await col.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+      indexesEnsured = true;
+    } catch (idxErr) {
+      console.warn(
+        '[Auth RateLimit] Index creation warning:',
+        idxErr instanceof Error ? idxErr.name : 'UnknownError'
+      );
+    }
   }
 
   return col;
 }
 
-/**
- * Derive a trusted client IP bucket without blindly trusting arbitrary X-Forwarded-For headers.
- * Only Vercel's platform-controlled `x-vercel-forwarded-for` (or Node remote host) is used.
- */
 function getTrustedClientIp(request: Request): string {
   const vercelIp = request.headers.get('x-vercel-forwarded-for');
   if (vercelIp && vercelIp.trim().length > 0) {
     return vercelIp.split(',')[0].trim();
   }
-
-  // Fallback to a single local bucket so arbitrary spoofed X-Forwarded-For headers cannot bypass rate limits
   return 'direct-or-untrusted-proxy';
 }
 
-function buildRateLimitKeys(request: Request, username: string): string[] {
+function buildRateLimitKeys(request: Request, username: string, scope = 'auth'): string[] {
   const ipHash = crypto
     .createHash('sha256')
     .update(getTrustedClientIp(request), 'utf8')
     .digest('hex')
     .slice(0, 24);
 
-  const userHash = crypto
-    .createHash('sha256')
-    .update((username || '').trim().toLowerCase(), 'utf8')
-    .digest('hex')
-    .slice(0, 24);
+  const keys = [`ip:${scope}:${ipHash}`];
 
-  return [`ip:${ipHash}`, `user:${userHash}`];
+  const normalizedUser = (username || '').trim().toLowerCase();
+  if (normalizedUser.length > 0) {
+    const userHash = crypto
+      .createHash('sha256')
+      .update(normalizedUser, 'utf8')
+      .digest('hex')
+      .slice(0, 24);
+    keys.push(`user:${scope}:${userHash}`);
+  }
+
+  return keys;
+}
+
+function classifyMongoFailure(err: unknown): AuthDiagnosticCode {
+  const name = err instanceof Error ? err.name : '';
+  const msg = err instanceof Error ? err.message : '';
+  if (
+    name === 'MongoServerSelectionError' ||
+    name === 'MongoNetworkError' ||
+    name === 'MongoAPIError' ||
+    name === 'MongoParseError' ||
+    msg.includes('MONGODB_CONFIG_MISSING') ||
+    msg.includes('authentication failed')
+  ) {
+    return 'MONGODB_CONNECTION_FAILURE';
+  }
+  return 'RATE_LIMIT_FAILURE';
 }
 
 export async function checkLoginRateLimit(
   request: Request,
-  username: string
+  username: string,
+  scope = 'auth'
 ): Promise<RateLimitCheckResult> {
   if (!isMongoDbConfigured()) {
-    return { allowed: false, unavailable: true };
+    return { allowed: false, unavailable: true, errorCode: 'MONGODB_CONFIG_MISSING' };
+  }
+
+  let col;
+  try {
+    col = await getRateLimitCollection();
+  } catch (connErr) {
+    const code = classifyMongoFailure(connErr);
+    console.error(
+      `[Auth RateLimit] ${code}:`,
+      connErr instanceof Error ? `${connErr.name}: ${connErr.message}` : 'UnknownError'
+    );
+    return { allowed: false, unavailable: true, errorCode: code };
   }
 
   try {
-    const col = await getRateLimitCollection();
-    const keys = buildRateLimitKeys(request, username);
+    const keys = buildRateLimitKeys(request, username, scope);
     const now = new Date();
 
     const records = await col.find({ key: { $in: keys } }).toArray();
@@ -85,24 +122,26 @@ export async function checkLoginRateLimit(
 
     return { allowed: true };
   } catch (err) {
+    const code = classifyMongoFailure(err);
     console.error(
-      '[Auth RateLimit] MongoDB check failed:',
+      `[Auth RateLimit] ${code}:`,
       err instanceof Error ? `${err.name}: ${err.message}` : 'UnknownError'
     );
-    return { allowed: false, unavailable: true };
+    return { allowed: false, unavailable: true, errorCode: code };
   }
 }
 
 export async function recordFailedLoginAttempt(
   request: Request,
-  username: string
+  username: string,
+  scope = 'auth'
 ): Promise<{ locked: boolean; retryAfterSeconds?: number }> {
   if (!isMongoDbConfigured()) {
     return { locked: true, retryAfterSeconds: Math.ceil(RATE_LIMIT_LOCKOUT_MS / 1000) };
   }
 
   const col = await getRateLimitCollection();
-  const keys = buildRateLimitKeys(request, username);
+  const keys = buildRateLimitKeys(request, username, scope);
   const now = new Date();
   const windowStartCutoff = new Date(now.getTime() - RATE_LIMIT_WINDOW_MS);
 
@@ -156,11 +195,15 @@ export async function recordFailedLoginAttempt(
   return isLocked ? { locked: true, retryAfterSeconds: maxRetrySeconds } : { locked: false };
 }
 
-export async function clearLoginRateLimit(request: Request, username: string): Promise<void> {
+export async function clearLoginRateLimit(
+  request: Request,
+  username: string,
+  scope = 'auth'
+): Promise<void> {
   if (!isMongoDbConfigured()) return;
   try {
     const col = await getRateLimitCollection();
-    const keys = buildRateLimitKeys(request, username);
+    const keys = buildRateLimitKeys(request, username, scope);
     await col.deleteMany({ key: { $in: keys } });
   } catch {
     // Non-fatal cleanup

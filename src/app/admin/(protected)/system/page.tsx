@@ -23,10 +23,13 @@ interface SystemStatusData {
   sessionAuth: { connected: boolean; label: string; message?: string };
   rateLimiter: { connected: boolean; label: string; message?: string };
   adminSdk: { connected: boolean; label: string };
-  realtimeDatabase: { connected: boolean; label: string; message?: string };
-  mongoDbAtlas: { connected: boolean; label: string; message?: string };
+  mongoDbAtlas: {
+    connected: boolean;
+    label: string;
+    message?: string;
+    collections?: Record<string, number>;
+  };
   gridFsBucket: { connected: boolean; label: string; message?: string };
-  firebaseStorage: { connected: boolean; label: string; message?: string };
 }
 
 export default function AdminSystemStatusPage() {
@@ -251,7 +254,7 @@ export default function AdminSystemStatusPage() {
                 <span className="px-2.5 py-0.5 bg-red-100 text-red-800 text-[10px] font-mono font-bold rounded">Offline</span>
               )}
             </div>
-            <h3 className="text-base font-bold text-neutral-900">Standalone Admin Session</h3>
+            <h3 className="text-base font-bold text-neutral-900">Firebase Auth + Session</h3>
             <p className="text-xs text-neutral-500 font-mono">{status?.sessionAuth?.message || 'Checking session status...'}</p>
           </div>
 
@@ -277,56 +280,44 @@ export default function AdminSystemStatusPage() {
                 <span className="px-2.5 py-0.5 bg-red-100 text-red-800 text-[10px] font-mono font-bold rounded">Unverified</span>
               )}
             </div>
-            <h3 className="text-base font-bold text-neutral-900">Server Service Account (RTDB)</h3>
-            <p className="text-xs text-neutral-500 font-mono">Secured via server-side private key credentials</p>
-          </div>
-
-          <div className="bg-white p-6 rounded-xl border border-black/10 shadow-2xs space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-mono uppercase font-bold text-neutral-500">Realtime Database</span>
-              {status?.realtimeDatabase.connected ? (
-                <span className="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-mono font-bold rounded">CONNECTED</span>
-              ) : (
-                <span className="px-2.5 py-0.5 bg-red-100 text-red-800 text-[10px] font-mono font-bold rounded">Error</span>
-              )}
-            </div>
-            <h3 className="text-base font-bold text-neutral-900">Content CMS Source of Truth</h3>
-            <p className="text-xs text-neutral-500 font-mono">{status?.realtimeDatabase.message || 'Checking database connection...'}</p>
+            <h3 className="text-base font-bold text-neutral-900">Firebase Auth Token Verifier</h3>
+            <p className="text-xs text-neutral-500 font-mono">Cryptographic ID token &amp; owner allowlist enforcement</p>
           </div>
 
           <div className="bg-white p-6 rounded-xl border border-black/10 shadow-2xs space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-mono uppercase font-bold text-neutral-500">MongoDB Atlas</span>
-              {status?.mongoDbAtlas.connected ? (
+              {status?.mongoDbAtlas?.connected ? (
                 <span className="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-mono font-bold rounded">CONNECTED</span>
               ) : (
                 <span className="px-2.5 py-0.5 bg-red-100 text-red-800 text-[10px] font-mono font-bold rounded">Check URI</span>
               )}
             </div>
-            <h3 className="text-base font-bold text-neutral-900">Media Database Cluster</h3>
-            <p className="text-xs text-neutral-500 font-mono">{status?.mongoDbAtlas.message || 'Checking MongoDB connection...'}</p>
+            <h3 className="text-base font-bold text-neutral-900">Primary Application Database</h3>
+            <p className="text-xs text-neutral-500 font-mono">{status?.mongoDbAtlas?.message || 'Checking MongoDB connection...'}</p>
+            {status?.mongoDbAtlas?.collections && Object.keys(status.mongoDbAtlas.collections).length > 0 && (
+              <div className="pt-2 border-t border-black/10 grid grid-cols-2 gap-1 text-[10px] font-mono text-neutral-600">
+                {Object.entries(status.mongoDbAtlas.collections).map(([col, count]) => (
+                  <div key={col} className="flex justify-between gap-2">
+                    <span className="truncate">{col}</span>
+                    <span className="font-bold text-neutral-900">{count}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="bg-white p-6 rounded-xl border border-black/10 shadow-2xs space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-mono uppercase font-bold text-neutral-500">GridFS Bucket</span>
-              {status?.gridFsBucket.connected ? (
+              {status?.gridFsBucket?.connected ? (
                 <span className="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-mono font-bold rounded">CONNECTED</span>
               ) : (
                 <span className="px-2.5 py-0.5 bg-red-100 text-red-800 text-[10px] font-mono font-bold rounded">Check Bucket</span>
               )}
             </div>
             <h3 className="text-base font-bold text-neutral-900">portfolioMedia GridFS</h3>
-            <p className="text-xs text-neutral-500 font-mono">{status?.gridFsBucket.message || 'Checking GridFS bucket...'}</p>
-          </div>
-
-          <div className="bg-white p-6 rounded-xl border border-black/10 shadow-2xs space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-mono uppercase font-bold text-neutral-500">Firebase Storage</span>
-              <span className="px-2.5 py-0.5 bg-neutral-100 text-neutral-600 text-[10px] font-mono font-bold rounded">NOT USED</span>
-            </div>
-            <h3 className="text-base font-bold text-neutral-900">Legacy Storage Engine</h3>
-            <p className="text-xs text-neutral-500 font-mono">Migrated to MongoDB GridFS binary streaming</p>
+            <p className="text-xs text-neutral-500 font-mono">{status?.gridFsBucket?.message || 'Checking GridFS bucket...'}</p>
           </div>
         </div>
 

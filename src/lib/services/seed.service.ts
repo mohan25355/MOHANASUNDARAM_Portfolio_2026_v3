@@ -1,5 +1,11 @@
 import 'server-only';
-import { adminRtdb } from '@/lib/firebase/admin';
+import { getMongoDb, isMongoDbConfigured } from '@/lib/mongodb/client';
+import {
+  COLLECTIONS,
+  ensureMongoIndexes,
+  SCHEMA_VERSION_V1,
+} from '@/lib/mongodb/collections';
+import { adminRtdb, isFirebaseAdminConfigured } from '@/lib/firebase/admin';
 import {
   INITIAL_PROFILE,
   INITIAL_PROJECTS,
@@ -10,6 +16,7 @@ import {
   INITIAL_SOCIAL_LINKS,
   INITIAL_IP_RECORDS,
   INITIAL_HOMEPAGE_SECTIONS,
+  INITIAL_SITE_SETTINGS,
 } from '@/lib/data/seedData';
 
 export interface SeedResult {
@@ -17,90 +24,192 @@ export interface SeedResult {
   message: string;
   created?: number;
   preserved?: number;
+  importedFromRtdb?: number;
 }
 
-export const seedRealtimeDatabaseData = async (forceOverwrite = false): Promise<SeedResult> => {
-  if (!adminRtdb) {
+/**
+ * Idempotent MongoDB Atlas database seeder & optional non-destructive RTDB importer.
+ * Never overwrites existing documents unless forceOverwrite=true is explicitly passed.
+ */
+export const seedMongoDatabaseData = async (forceOverwrite = false): Promise<SeedResult> => {
+  if (!isMongoDbConfigured()) {
     return {
       success: false,
-      message: 'ADMIN_DATABASE_CONFIG_MISSING: Firebase Admin SDK is not initialized on the server.',
+      message: 'MONGODB_CONFIG_MISSING: MONGODB_URI is not configured on the server.',
     };
   }
 
-  const db = adminRtdb;
   let createdCount = 0;
   let preservedCount = 0;
+  let importedFromRtdb = 0;
 
   try {
-    // Helper function to safely seed a node idempotently
-    const seedNodeIfMissing = async (path: string, initialData: any) => {
-      const snap = await db.ref(path).get();
-      if (!snap.exists() || forceOverwrite) {
-        await db.ref(path).set({
-          ...initialData,
-          createdAt: initialData.createdAt || new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        });
+    const db = await getMongoDb();
+    await ensureMongoIndexes(db);
+    const now = new Date().toISOString();
+
+    const upsertDoc = async (
+      collectionName: string,
+      filter: Record<string, any>,
+      data: Record<string, any>,
+      fromRtdb = false
+    ) => {
+      const col = db.collection(collectionName);
+      const existing = await col.findOne(filter);
+      if (!existing || forceOverwrite) {
+        await col.updateOne(
+          filter,
+          {
+            $set: {
+              ...data,
+              createdAt: existing?.createdAt || data.createdAt || now,
+              updatedAt: now,
+            },
+          },
+          { upsert: true }
+        );
         createdCount++;
+        if (fromRtdb) importedFromRtdb++;
       } else {
         preservedCount++;
       }
     };
 
-    // 1. Seed Profile
-    await seedNodeIfMissing('site/profile', INITIAL_PROFILE);
+    // Optional non-destructive import from Firebase RTDB if configured
+    let rtdbProfile: any = null;
+    let rtdbSections: any = null;
+    let rtdbProjects: any[] = [];
+    let rtdbAchievements: any[] = [];
+    let rtdbIP: any[] = [];
+    let rtdbJourney: any[] = [];
+    let rtdbSkills: any[] = [];
+    let rtdbTestimonials: any[] = [];
+    let rtdbSocials: any[] = [];
 
-    // 2. Seed Projects
-    for (const proj of INITIAL_PROJECTS) {
-      await seedNodeIfMissing(`projects/${proj.id}`, proj);
+    if (adminRtdb && isFirebaseAdminConfigured()) {
+      try {
+        const [pSnap, sSnap, projSnap, achSnap, ipSnap, jSnap, skSnap, tSnap, socSnap] =
+          await Promise.all([
+            adminRtdb.ref('site/profile').get(),
+            adminRtdb.ref('site/homepageSections').get(),
+            adminRtdb.ref('projects').get(),
+            adminRtdb.ref('achievements').get(),
+            adminRtdb.ref('intellectualProperty').get(),
+            adminRtdb.ref('journey').get(),
+            adminRtdb.ref('skillCategories').get(),
+            adminRtdb.ref('testimonials').get(),
+            adminRtdb.ref('socialLinks').get(),
+          ]);
+
+        if (pSnap.exists()) rtdbProfile = pSnap.val();
+        if (sSnap.exists()) rtdbSections = sSnap.val();
+        if (projSnap.exists()) {
+          rtdbProjects = Object.entries(projSnap.val()).map(([id, v]: [string, any]) => ({ ...v, id }));
+        }
+        if (achSnap.exists()) {
+          rtdbAchievements = Object.entries(achSnap.val()).map(([id, v]: [string, any]) => ({ ...v, id }));
+        }
+        if (ipSnap.exists()) {
+          rtdbIP = Object.entries(ipSnap.val()).map(([id, v]: [string, any]) => ({ ...v, id }));
+        }
+        if (jSnap.exists()) {
+          rtdbJourney = Object.entries(jSnap.val()).map(([id, v]: [string, any]) => ({ ...v, id }));
+        }
+        if (skSnap.exists()) {
+          rtdbSkills = Object.entries(skSnap.val()).map(([id, v]: [string, any]) => ({ ...v, id }));
+        }
+        if (tSnap.exists()) {
+          rtdbTestimonials = Object.entries(tSnap.val()).map(([id, v]: [string, any]) => ({ ...v, id }));
+        }
+        if (socSnap.exists()) {
+          rtdbSocials = Object.entries(socSnap.val()).map(([id, v]: [string, any]) => ({ ...v, id }));
+        }
+      } catch (rtdbErr) {
+        console.warn(
+          '[Seed] Optional RTDB read skipped:',
+          rtdbErr instanceof Error ? rtdbErr.name : 'UnknownError'
+        );
+      }
     }
 
-    // 3. Seed Achievements
-    for (const ach of INITIAL_ACHIEVEMENTS) {
-      await seedNodeIfMissing(`achievements/${ach.id}`, ach);
+    await upsertDoc(
+      COLLECTIONS.SITE_SETTINGS,
+      { _id: 'profile' },
+      { _id: 'profile', ...(rtdbProfile || INITIAL_PROFILE) },
+      Boolean(rtdbProfile)
+    );
+    await upsertDoc(
+      COLLECTIONS.SITE_SETTINGS,
+      { _id: 'homepage_sections' },
+      { _id: 'homepage_sections', sections: rtdbSections || INITIAL_HOMEPAGE_SECTIONS },
+      Boolean(rtdbSections)
+    );
+    await upsertDoc(
+      COLLECTIONS.SITE_SETTINGS,
+      { _id: 'site_config' },
+      { _id: 'site_config', ...INITIAL_SITE_SETTINGS },
+      false
+    );
+
+    const projectSource = rtdbProjects.length > 0 ? rtdbProjects : INITIAL_PROJECTS;
+    for (const proj of projectSource) {
+      await upsertDoc(COLLECTIONS.PROJECTS, { id: proj.id }, proj, rtdbProjects.length > 0);
     }
 
-    // 4. Seed IP Records
-    for (const ip of INITIAL_IP_RECORDS) {
-      await seedNodeIfMissing(`intellectualProperty/${ip.id}`, ip);
+    const achSource = rtdbAchievements.length > 0 ? rtdbAchievements : INITIAL_ACHIEVEMENTS;
+    for (const ach of achSource) {
+      await upsertDoc(COLLECTIONS.ACHIEVEMENTS, { id: ach.id }, ach, rtdbAchievements.length > 0);
     }
 
-    // 5. Seed Journey Timeline / Experiences
-    for (const exp of INITIAL_EXPERIENCE) {
-      await seedNodeIfMissing(`journey/${exp.id}`, exp);
+    const ipSource = rtdbIP.length > 0 ? rtdbIP : INITIAL_IP_RECORDS;
+    for (const ip of ipSource) {
+      await upsertDoc(COLLECTIONS.INTELLECTUAL_PROPERTY, { id: ip.id }, ip, rtdbIP.length > 0);
     }
 
-    // 6. Seed Skill Categories
-    for (const cat of INITIAL_SKILLS) {
-      await seedNodeIfMissing(`skillCategories/${cat.id}`, cat);
+    const expSource = rtdbJourney.length > 0 ? rtdbJourney : INITIAL_EXPERIENCE;
+    for (const exp of expSource) {
+      await upsertDoc(COLLECTIONS.EXPERIENCES, { id: exp.id }, exp, rtdbJourney.length > 0);
     }
 
-    // 7. Seed Testimonials
-    for (const test of INITIAL_TESTIMONIALS) {
-      await seedNodeIfMissing(`testimonials/${test.id}`, test);
+    const skillSource = rtdbSkills.length > 0 ? rtdbSkills : INITIAL_SKILLS;
+    for (const cat of skillSource) {
+      await upsertDoc(COLLECTIONS.SKILLS, { id: cat.id }, cat, rtdbSkills.length > 0);
     }
 
-    // 8. Seed Social Links
-    for (const soc of INITIAL_SOCIAL_LINKS) {
-      await seedNodeIfMissing(`socialLinks/${soc.id}`, soc);
+    const testSource = rtdbTestimonials.length > 0 ? rtdbTestimonials : INITIAL_TESTIMONIALS;
+    for (const test of testSource) {
+      await upsertDoc(COLLECTIONS.TESTIMONIALS, { id: test.id }, test, rtdbTestimonials.length > 0);
     }
 
-    // 9. Seed Homepage Section Text Settings
-    for (const [key, section] of Object.entries(INITIAL_HOMEPAGE_SECTIONS)) {
-      await seedNodeIfMissing(`site/homepageSections/${key}`, section);
+    const socSource = rtdbSocials.length > 0 ? rtdbSocials : INITIAL_SOCIAL_LINKS;
+    for (const soc of socSource) {
+      await upsertDoc(COLLECTIONS.SOCIAL_LINKS, { id: soc.id }, soc, rtdbSocials.length > 0);
     }
+
+    await db.collection(COLLECTIONS.SCHEMA_MIGRATIONS).updateOne(
+      { version: SCHEMA_VERSION_V1 },
+      {
+        $setOnInsert: {
+          version: SCHEMA_VERSION_V1,
+          description: 'Initial MongoDB portfolio collections, indexes, and idempotent defaults',
+          appliedAt: new Date(),
+        },
+      },
+      { upsert: true }
+    );
 
     return {
       success: true,
       created: createdCount,
       preserved: preservedCount,
-      message: `Database initialized successfully. ${createdCount} records created, ${preservedCount} existing records preserved.`,
+      importedFromRtdb,
+      message: `MongoDB initialized successfully. ${createdCount} records created/updated, ${preservedCount} existing records preserved.`,
     };
   } catch (error: any) {
-    console.error('[Seed RTDB Admin Service Error]:', error);
+    console.error('[Seed MongoDB Service Error]:', error instanceof Error ? error.name : 'UnknownError');
     return {
       success: false,
-      message: `Failed to seed Realtime Database: ${error?.message || error}`,
+      message: 'Failed to seed MongoDB database.',
     };
   }
 };

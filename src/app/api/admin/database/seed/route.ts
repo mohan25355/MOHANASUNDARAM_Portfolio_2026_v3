@@ -1,6 +1,6 @@
 import { guardAdminApi } from '@/lib/auth/adminApiHelper';
 import { noStoreJson } from '@/lib/auth/csrf';
-import { seedRealtimeDatabaseData } from '@/lib/services/seed.service';
+import { seedMongoDatabaseData } from '@/lib/services/seed.service';
 
 export const runtime = 'nodejs';
 
@@ -12,7 +12,7 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => ({}));
     const force = Boolean((body as any)?.force);
 
-    const result = await seedRealtimeDatabaseData(force);
+    const result = await seedMongoDatabaseData(force);
 
     return noStoreJson(result, { status: result.success ? 200 : 503 });
   } catch {

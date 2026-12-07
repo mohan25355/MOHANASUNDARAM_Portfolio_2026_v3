@@ -1,53 +1,57 @@
 import 'server-only';
 import { MongoClient, Db } from 'mongodb';
 
-let client: MongoClient | null = null;
-let clientPromise: Promise<MongoClient> | null = null;
-
 declare global {
   var _mongoClientPromise: Promise<MongoClient> | undefined;
+  var _mongoClientInstance: MongoClient | undefined;
+}
+
+function stripSurroundingQuotes(value: string): string {
+  const trimmed = value.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
 }
 
 export function isMongoDbConfigured(): boolean {
-  return Boolean((process.env.MONGODB_URI || '').trim());
+  return Boolean(stripSurroundingQuotes(process.env.MONGODB_URI || ''));
+}
+
+export function getMongoDbName(): string {
+  return stripSurroundingQuotes(process.env.MONGODB_DB || 'portfolio') || 'portfolio';
 }
 
 export async function getMongoClient(): Promise<MongoClient> {
-  const uri = (process.env.MONGODB_URI || '').trim();
+  const uri = stripSurroundingQuotes(process.env.MONGODB_URI || '');
   if (!uri) {
     throw new Error('MONGODB_CONFIG_MISSING: MONGODB_URI environment variable is not defined.');
   }
 
-  const options = {
-    maxPoolSize: 10,
-    serverSelectionTimeoutMS: 5000,
-    connectTimeoutMS: 5000,
-  };
-
-  if (process.env.NODE_ENV === 'development') {
-    if (!global._mongoClientPromise) {
-      client = new MongoClient(uri, options);
-      global._mongoClientPromise = client.connect().catch((err) => {
-        global._mongoClientPromise = undefined;
-        throw err;
-      });
-    }
-    return global._mongoClientPromise;
-  }
-
-  if (!clientPromise) {
-    client = new MongoClient(uri, options);
-    clientPromise = client.connect().catch((err) => {
-      // Reset cached promise on connection error so subsequent serverless invocations can retry
-      clientPromise = null;
+  // Reuse global singleton across both development HMR and Vercel serverless warm invocations
+  if (!global._mongoClientPromise) {
+    const client = new MongoClient(uri, {
+      maxPoolSize: 10,
+      minPoolSize: 0,
+      serverSelectionTimeoutMS: 5000,
+      connectTimeoutMS: 5000,
+      socketTimeoutMS: 20000,
+    });
+    global._mongoClientInstance = client;
+    global._mongoClientPromise = client.connect().catch((err) => {
+      global._mongoClientPromise = undefined;
+      global._mongoClientInstance = undefined;
       throw err;
     });
   }
-  return clientPromise;
+
+  return global._mongoClientPromise;
 }
 
 export async function getMongoDb(): Promise<Db> {
-  const dbName = (process.env.MONGODB_DB || 'portfolio').trim() || 'portfolio';
   const connectedClient = await getMongoClient();
-  return connectedClient.db(dbName);
+  return connectedClient.db(getMongoDbName());
 }

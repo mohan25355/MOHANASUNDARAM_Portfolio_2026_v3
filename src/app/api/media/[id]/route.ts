@@ -127,7 +127,11 @@ export async function GET(
         'X-Content-Type-Options': 'nosniff',
       },
     });
-  } catch {
+  } catch (err) {
+    console.error(
+      '[Public Media Stream Error]:',
+      err instanceof Error ? `${err.name}: ${err.message}` : 'UnknownError'
+    );
     return NextResponse.json({ error: 'GRIDFS_STREAM_ERROR: Failed to stream media' }, { status: 500 });
   }
 }

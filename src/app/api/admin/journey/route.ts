@@ -1,7 +1,8 @@
 import { revalidatePath } from 'next/cache';
 import { guardAdminApi } from '@/lib/auth/adminApiHelper';
 import { noStoreJson } from '@/lib/auth/csrf';
-import { adminRtdb, isFirebaseAdminConfigured } from '@/lib/firebase/admin';
+import { isMongoDbConfigured } from '@/lib/mongodb/client';
+import { COLLECTIONS, getReadyCollection } from '@/lib/mongodb/collections';
 import { serverDataService } from '@/lib/services/serverDataService';
 import { isValidEntityId, sanitizeString } from '@/lib/auth/validation';
 
@@ -22,9 +23,9 @@ export async function POST(request: Request) {
   if (!guard.ok) return guard.response;
 
   try {
-    if (!adminRtdb || !isFirebaseAdminConfigured()) {
+    if (!isMongoDbConfigured()) {
       return noStoreJson(
-        { error: 'DATABASE_UNAVAILABLE: Firebase Admin RTDB is not configured.' },
+        { error: 'DATABASE_UNAVAILABLE: MongoDB is not configured.' },
         { status: 503 }
       );
     }
@@ -42,9 +43,11 @@ export async function POST(request: Request) {
     }
 
     const type = ALLOWED_TYPES.has((itemData as any).type) ? (itemData as any).type : 'Work';
+    const col = await getReadyCollection(COLLECTIONS.EXPERIENCES);
+    const existing = await col.findOne({ id: (itemData as any).id });
+    const now = new Date().toISOString();
 
     const saved = {
-      ...itemData,
       id: (itemData as any).id,
       role,
       organization,
@@ -61,16 +64,18 @@ export async function POST(request: Request) {
       sortOrder: Number.isFinite(Number((itemData as any).sortOrder))
         ? Number((itemData as any).sortOrder)
         : 1,
-      updatedAt: new Date().toISOString(),
+      createdAt: existing?.createdAt || now,
+      updatedAt: now,
     };
 
-    await adminRtdb.ref(`journey/${saved.id}`).set(saved);
+    await col.updateOne({ id: saved.id }, { $set: saved }, { upsert: true });
 
     revalidatePath('/');
     revalidatePath('/about');
 
     return noStoreJson({ success: true, experience: saved });
-  } catch {
+  } catch (err) {
+    console.error('[Admin Journey API Error]:', err instanceof Error ? err.name : 'UnknownError');
     return noStoreJson({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -80,9 +85,9 @@ export async function DELETE(request: Request) {
   if (!guard.ok) return guard.response;
 
   try {
-    if (!adminRtdb || !isFirebaseAdminConfigured()) {
+    if (!isMongoDbConfigured()) {
       return noStoreJson(
-        { error: 'DATABASE_UNAVAILABLE: Firebase Admin RTDB is not configured.' },
+        { error: 'DATABASE_UNAVAILABLE: MongoDB is not configured.' },
         { status: 503 }
       );
     }
@@ -94,19 +99,18 @@ export async function DELETE(request: Request) {
       return noStoreJson({ error: 'Valid experience ID required' }, { status: 400 });
     }
 
-    const targetRef = adminRtdb.ref(`journey/${id}`);
-    const snap = await targetRef.get();
-    if (!snap.exists()) {
+    const col = await getReadyCollection(COLLECTIONS.EXPERIENCES);
+    const res = await col.deleteOne({ id });
+    if (res.deletedCount === 0) {
       return noStoreJson({ error: 'Experience item not found' }, { status: 404 });
     }
-
-    await targetRef.remove();
 
     revalidatePath('/');
     revalidatePath('/about');
 
     return noStoreJson({ success: true });
-  } catch {
+  } catch (err) {
+    console.error('[Admin Journey Delete Error]:', err instanceof Error ? err.name : 'UnknownError');
     return noStoreJson({ error: 'Internal server error' }, { status: 500 });
   }
 }

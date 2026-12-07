@@ -4,8 +4,8 @@ const cspDirectives = [
   "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
-  "img-src 'self' data: blob: https://portfolio-ms-2026.firebasestorage.app https://mohanasundaram-portfolio-2026-v3.vercel.app https://mohanasundaram.dev",
-  "connect-src 'self' https://api.emailjs.com https://*.firebasedatabase.app wss://*.firebasedatabase.app",
+  "img-src 'self' data: blob: https://portfolio-ms-2026.firebasestorage.app https://mohanasundaram-portfolio-2026-v3.vercel.app https://mohanasundaram.site https://www.mohanasundaram.site https://mohanasundaram.dev",
+  "connect-src 'self' https://api.emailjs.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -15,14 +15,6 @@ const cspDirectives = [
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  experimental: {
-    serverComponentsExternalPackages: ['argon2'],
-    outputFileTracingIncludes: {
-      '/api/auth/**': ['./node_modules/argon2/prebuilds/**/*'],
-      '/api/admin/**': ['./node_modules/argon2/prebuilds/**/*'],
-      '/admin/**': ['./node_modules/argon2/prebuilds/**/*'],
-    },
-  },
   images: {
     remotePatterns: [
       {
@@ -32,6 +24,14 @@ const nextConfig = {
       {
         protocol: 'https',
         hostname: 'mohanasundaram-portfolio-2026-v3.vercel.app',
+      },
+      {
+        protocol: 'https',
+        hostname: 'mohanasundaram.site',
+      },
+      {
+        protocol: 'https',
+        hostname: 'www.mohanasundaram.site',
       },
       {
         protocol: 'https',

@@ -1,8 +1,9 @@
 import { guardAdminApi } from '@/lib/auth/adminApiHelper';
 import { noStoreJson } from '@/lib/auth/csrf';
 import { isAuthSystemConfigured } from '@/lib/auth/session';
-import { adminRtdb, isFirebaseAdminConfigured } from '@/lib/firebase/admin';
+import { adminAuth, isFirebaseAdminConfigured } from '@/lib/firebase/admin';
 import { getMongoDb, isMongoDbConfigured } from '@/lib/mongodb/client';
+import { getCollectionHealthSummary } from '@/lib/mongodb/collections';
 import { getGridFSBucket } from '@/lib/mongodb/gridfs';
 
 export const runtime = 'nodejs';
@@ -16,9 +17,9 @@ export async function GET(request: Request) {
 
     const statusResults = {
       sessionAuth: {
-        connected: isAuthSystemConfigured(),
-        label: 'Standalone Server Session Auth',
-        message: `Authenticated as ${adminUser.username} (8h HTTP-only HMAC + MongoDB session)`,
+        connected: isAuthSystemConfigured() && Boolean(adminAuth),
+        label: 'Firebase Authentication + Server Session',
+        message: `Authenticated as ${adminUser.email || adminUser.uid} (8h HTTP-only HMAC + MongoDB session)`,
       },
       rateLimiter: {
         connected: isMongoDbConfigured(),
@@ -29,57 +30,37 @@ export async function GET(request: Request) {
       },
       adminSdk: {
         connected: isFirebaseAdminConfigured(),
-        label: 'Firebase Admin SDK (RTDB)',
-      },
-      realtimeDatabase: {
-        connected: false,
-        label: 'Realtime Database (Server connection)',
-        message: '',
+        label: 'Firebase Admin SDK (Auth)',
       },
       mongoDbAtlas: {
         connected: false,
-        label: 'MongoDB Atlas',
+        label: 'MongoDB Atlas (Application DB)',
         message: '',
+        collections: {} as Record<string, number>,
       },
       gridFsBucket: {
         connected: false,
         label: 'MongoDB GridFS Bucket (portfolioMedia)',
         message: '',
       },
-      firebaseStorage: {
-        connected: true,
-        label: 'Firebase Storage',
-        message: 'NOT USED (Migrated to MongoDB GridFS)',
-      },
     };
-
-    if (adminRtdb) {
-      try {
-        const snap = await adminRtdb.ref('site/profile').get();
-        statusResults.realtimeDatabase.connected = true;
-        statusResults.realtimeDatabase.message = snap.exists()
-          ? 'Connected & verified server read access.'
-          : 'Connected (Empty profile path).';
-      } catch (err: any) {
-        statusResults.realtimeDatabase.message = err?.message || 'Database read error';
-      }
-    } else {
-      statusResults.realtimeDatabase.message = 'Firebase Admin RTDB credentials not configured';
-    }
 
     if (isMongoDbConfigured()) {
       try {
         const db = await getMongoDb();
+        await db.command({ ping: 1 });
+        const collections = await getCollectionHealthSummary();
         statusResults.mongoDbAtlas.connected = true;
-        statusResults.mongoDbAtlas.message = `Connected to database: ${db.databaseName}`;
+        statusResults.mongoDbAtlas.collections = collections;
+        statusResults.mongoDbAtlas.message = `Connected to database: ${db.databaseName} (${Object.keys(collections).length} collections ready)`;
 
         const bucket = await getGridFSBucket();
         const filesCount = await bucket.find({}).toArray();
         statusResults.gridFsBucket.connected = true;
         statusResults.gridFsBucket.message = `Bucket ready (${filesCount.length} files stored)`;
       } catch (err: any) {
-        statusResults.mongoDbAtlas.message = err?.message || 'MongoDB connection error';
-        statusResults.gridFsBucket.message = err?.message || 'GridFS bucket error';
+        statusResults.mongoDbAtlas.message = err instanceof Error ? err.name : 'MongoDB connection error';
+        statusResults.gridFsBucket.message = err instanceof Error ? err.name : 'GridFS bucket error';
       }
     } else {
       statusResults.mongoDbAtlas.message = 'MONGODB_URI not configured in server environment';

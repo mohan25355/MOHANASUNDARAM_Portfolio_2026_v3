@@ -1,9 +1,9 @@
 import { revalidatePath } from 'next/cache';
 import { guardAdminApi } from '@/lib/auth/adminApiHelper';
 import { noStoreJson } from '@/lib/auth/csrf';
-import { adminRtdb, isFirebaseAdminConfigured } from '@/lib/firebase/admin';
+import { isMongoDbConfigured } from '@/lib/mongodb/client';
+import { COLLECTIONS, getReadyCollection } from '@/lib/mongodb/collections';
 import { serverDataService } from '@/lib/services/serverDataService';
-import { INITIAL_PROFILE } from '@/lib/data/seedData';
 import { isSafeHttpOrRelativeUrl, sanitizeString } from '@/lib/auth/validation';
 
 export const runtime = 'nodejs';
@@ -21,9 +21,9 @@ export async function PUT(request: Request) {
   if (!guard.ok) return guard.response;
 
   try {
-    if (!adminRtdb || !isFirebaseAdminConfigured()) {
+    if (!isMongoDbConfigured()) {
       return noStoreJson(
-        { error: 'DATABASE_UNAVAILABLE: Firebase Admin RTDB is not configured.' },
+        { error: 'DATABASE_UNAVAILABLE: MongoDB is not configured.' },
         { status: 503 }
       );
     }
@@ -34,7 +34,6 @@ export async function PUT(request: Request) {
     }
 
     const current = await serverDataService.getProfile();
-
     const rawContact = (body as any).contact || {};
     const rawSocials = rawContact.socials || {};
 
@@ -58,11 +57,26 @@ export async function PUT(request: Request) {
     const cgpaRaw = Number((body as any).cgpa ?? current.cgpa);
     const cgpa = Number.isFinite(cgpaRaw) && cgpaRaw >= 0 && cgpaRaw <= 10 ? cgpaRaw : current.cgpa;
 
+    const gradYearRaw = Number((body as any).graduationYear ?? current.graduationYear);
+    const graduationYear =
+      Number.isFinite(gradYearRaw) && gradYearRaw >= 1990 && gradYearRaw <= 2100
+        ? Math.trunc(gradYearRaw)
+        : current.graduationYear;
+
     const updated = {
       ...current,
       name: sanitizeString((body as any).name ?? current.name, 120) || current.name,
       college: sanitizeString((body as any).college ?? current.college, 200) || current.college,
       degree: sanitizeString((body as any).degree ?? current.degree, 200) || current.degree,
+      location: sanitizeString((body as any).location ?? current.location, 150) || current.location,
+      headline: sanitizeString((body as any).headline ?? current.headline, 300) || current.headline,
+      currentRole:
+        sanitizeString((body as any).currentRole ?? current.currentRole, 200) || current.currentRole,
+      tagline: sanitizeString((body as any).tagline ?? current.tagline, 300) || current.tagline,
+      biography: Array.isArray((body as any).biography)
+        ? (body as any).biography.map((p: unknown) => sanitizeString(p, 1500)).filter(Boolean)
+        : current.biography,
+      graduationYear,
       cgpa,
       email,
       contact: {
@@ -79,7 +93,12 @@ export async function PUT(request: Request) {
       updatedAt: new Date().toISOString(),
     };
 
-    await adminRtdb.ref('site/profile').set(updated);
+    const col = await getReadyCollection(COLLECTIONS.SITE_SETTINGS);
+    await col.updateOne(
+      { _id: 'profile' as any },
+      { $set: { _id: 'profile', ...updated } },
+      { upsert: true }
+    );
 
     revalidatePath('/');
     revalidatePath('/about');
@@ -87,7 +106,8 @@ export async function PUT(request: Request) {
     revalidatePath('/llms.txt');
 
     return noStoreJson({ success: true, profile: updated });
-  } catch {
+  } catch (err) {
+    console.error('[Admin Profile API Error]:', err instanceof Error ? err.name : 'UnknownError');
     return noStoreJson({ error: 'Internal server error' }, { status: 500 });
   }
 }

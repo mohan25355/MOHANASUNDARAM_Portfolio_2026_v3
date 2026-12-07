@@ -1,38 +1,57 @@
 import 'server-only';
 import { getApps, initializeApp, cert, App } from 'firebase-admin/app';
+import { getAuth, Auth } from 'firebase-admin/auth';
 import { getDatabase, Database } from 'firebase-admin/database';
+
+function stripSurroundingQuotes(value: string): string {
+  const trimmed = value.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
 
 export const isFirebaseAdminConfigured = (): boolean => {
   return Boolean(
-    process.env.FIREBASE_ADMIN_PROJECT_ID &&
-    process.env.FIREBASE_ADMIN_CLIENT_EMAIL &&
-    process.env.FIREBASE_ADMIN_PRIVATE_KEY &&
-    (process.env.FIREBASE_DATABASE_URL || process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL)
+    stripSurroundingQuotes(process.env.FIREBASE_ADMIN_PROJECT_ID || '') &&
+      stripSurroundingQuotes(process.env.FIREBASE_ADMIN_CLIENT_EMAIL || '') &&
+      stripSurroundingQuotes(process.env.FIREBASE_ADMIN_PRIVATE_KEY || '')
   );
 };
 
-const databaseURL =
-  process.env.FIREBASE_DATABASE_URL ||
-  process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL ||
-  '';
+const projectId = stripSurroundingQuotes(process.env.FIREBASE_ADMIN_PROJECT_ID || '');
+const clientEmail = stripSurroundingQuotes(process.env.FIREBASE_ADMIN_CLIENT_EMAIL || '');
+const privateKey = stripSurroundingQuotes(process.env.FIREBASE_ADMIN_PRIVATE_KEY || '').replace(
+  /\\n/g,
+  '\n'
+);
+const databaseURL = stripSurroundingQuotes(
+  process.env.FIREBASE_DATABASE_URL || process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL || ''
+);
 
 let adminApp: App | null = null;
+let adminAuth: Auth | null = null;
 let adminRtdb: Database | null = null;
 
 if (getApps().length === 0) {
   if (isFirebaseAdminConfigured()) {
     try {
-      const privateKey = (process.env.FIREBASE_ADMIN_PRIVATE_KEY || '').replace(/\\n/g, '\n');
       adminApp = initializeApp({
         credential: cert({
-          projectId: process.env.FIREBASE_ADMIN_PROJECT_ID,
-          clientEmail: process.env.FIREBASE_ADMIN_CLIENT_EMAIL,
+          projectId,
+          clientEmail,
           privateKey,
         }),
-        databaseURL,
+        ...(databaseURL ? { databaseURL } : {}),
       });
     } catch (error) {
-      console.warn('[Firebase Admin] Credential initialization error:', error instanceof Error ? error.message : 'Unknown error');
+      console.error(
+        '[Firebase Admin] Credential initialization error:',
+        error instanceof Error ? error.name : 'UnknownError'
+      );
     }
   }
 } else {
@@ -40,7 +59,14 @@ if (getApps().length === 0) {
 }
 
 if (adminApp) {
-  adminRtdb = getDatabase(adminApp);
+  adminAuth = getAuth(adminApp);
+  if (databaseURL) {
+    try {
+      adminRtdb = getDatabase(adminApp);
+    } catch {
+      adminRtdb = null;
+    }
+  }
 }
 
-export { adminApp, adminRtdb };
+export { adminApp, adminAuth, adminRtdb };

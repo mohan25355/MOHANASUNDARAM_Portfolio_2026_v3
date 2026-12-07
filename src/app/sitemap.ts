@@ -1,8 +1,10 @@
 import { MetadataRoute } from 'next';
 import { serverDataService } from '@/lib/services/serverDataService';
 
+export const revalidate = 60;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://mohanasundaram-portfolio-2026-v3.vercel.app';
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://mohanasundaram.site';
 
   const projects = await serverDataService.getProjects(true);
   const achievements = await serverDataService.getAchievements(true);

@@ -1,9 +1,10 @@
 import { revalidatePath } from 'next/cache';
 import { guardAdminApi } from '@/lib/auth/adminApiHelper';
 import { noStoreJson } from '@/lib/auth/csrf';
-import { adminRtdb, isFirebaseAdminConfigured } from '@/lib/firebase/admin';
+import { isMongoDbConfigured } from '@/lib/mongodb/client';
+import { COLLECTIONS, getReadyCollection } from '@/lib/mongodb/collections';
 import { serverDataService } from '@/lib/services/serverDataService';
-import { isValidEntityId, isSafeHttpOrRelativeUrl, sanitizeString } from '@/lib/auth/validation';
+import { isValidEntityId, isValidSlug, isSafeHttpOrRelativeUrl, sanitizeString } from '@/lib/auth/validation';
 
 export const runtime = 'nodejs';
 
@@ -20,9 +21,9 @@ export async function POST(request: Request) {
   if (!guard.ok) return guard.response;
 
   try {
-    if (!adminRtdb || !isFirebaseAdminConfigured()) {
+    if (!isMongoDbConfigured()) {
       return noStoreJson(
-        { error: 'DATABASE_UNAVAILABLE: Firebase Admin RTDB is not configured.' },
+        { error: 'DATABASE_UNAVAILABLE: MongoDB is not configured.' },
         { status: 503 }
       );
     }
@@ -35,9 +36,9 @@ export async function POST(request: Request) {
     }
 
     const title = sanitizeString(projectData.title, 200);
-    const slug = sanitizeString(projectData.slug, 120);
-    if (!title || !slug) {
-      return noStoreJson({ error: 'Project title and slug are required' }, { status: 400 });
+    const slug = sanitizeString(projectData.slug, 120).toLowerCase();
+    if (!title || !isValidSlug(slug)) {
+      return noStoreJson({ error: 'Valid project title and URL slug (lowercase letters, numbers, hyphens) are required' }, { status: 400 });
     }
 
     if (
@@ -50,15 +51,28 @@ export async function POST(request: Request) {
       return noStoreJson({ error: 'Invalid URL in project fields' }, { status: 400 });
     }
 
+    const col = await getReadyCollection(COLLECTIONS.PROJECTS);
+    const existing = await col.findOne({ id: projectData.id });
+
+    // Prevent accidental slug collision with another project
+    const slugOwner = await col.findOne({ slug, id: { $ne: projectData.id } });
+    if (slugOwner) {
+      return noStoreJson({ error: 'SLUG_CONFLICT: Another project already uses this slug.' }, { status: 409 });
+    }
+
+    const now = new Date().toISOString();
+    const { _id, ...cleanInput } = projectData as Record<string, any>;
     const updated = {
-      ...projectData,
+      ...cleanInput,
+      id: projectData.id,
       title,
       slug,
-      updatedAt: new Date().toISOString(),
-      publishedAt: projectData.published ? projectData.publishedAt || new Date().toISOString() : null,
+      createdAt: existing?.createdAt || cleanInput.createdAt || now,
+      updatedAt: now,
+      publishedAt: projectData.published ? existing?.publishedAt || cleanInput.publishedAt || now : null,
     };
 
-    await adminRtdb.ref(`projects/${projectData.id}`).set(updated);
+    await col.updateOne({ id: updated.id }, { $set: updated }, { upsert: true });
 
     revalidatePath('/');
     revalidatePath('/projects');
@@ -67,7 +81,7 @@ export async function POST(request: Request) {
 
     return noStoreJson({ success: true, project: updated });
   } catch (error: any) {
-    console.error('[Admin Save Project API Error]:', error?.message || 'Unknown error');
+    console.error('[Admin Save Project API Error]:', error instanceof Error ? error.name : 'UnknownError');
     return noStoreJson({ error: 'Internal server error' }, { status: 500 });
   }
 }

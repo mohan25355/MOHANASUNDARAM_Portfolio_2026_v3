@@ -12,48 +12,25 @@ interface MilestoneJourneyTimelineProps {
 export const MilestoneJourneyTimeline: React.FC<MilestoneJourneyTimelineProps> = ({
   experience,
 }) => {
-  const journeyTimeline = [
-    {
-      year: '2024',
-      title: 'STARTED BUILDING FOR REAL USERS',
-      role: 'Freelance Web Development',
-      organization: 'Independent Clients',
-      whatIDid: 'Built custom responsive client applications, web dashboards, and digital tools.',
-      whatILearned: 'Client requirements engineering, scoping deadlines, and responsive UI optimization.',
-      whatItLedTo: 'Delivered 10+ client builds with high satisfaction rates.',
-      type: 'Work',
-    },
-    {
-      year: '2025',
-      title: 'ECOVISION PATENT PUBLICATION',
-      role: 'Intellectual Property Author & Lead Developer',
-      organization: 'Indian Patent Office',
-      whatIDid: 'Engineered AI computer vision plant feature extraction algorithms and authored technical patent disclosures.',
-      whatILearned: 'Formal technical claims drafting, computer vision quantization, and edge deployment.',
-      whatItLedTo: 'Official Indian Patent Application Publication #202541061145 A.',
-      type: 'Patent',
-    },
-    {
-      year: '2025',
-      title: 'FULL-STACK WEB INTERNSHIP',
-      role: 'Web Development Intern',
-      organization: 'OneYes InfoTech Solutions',
-      whatIDid: 'Collaborated on production web UI modules, debugging client code, and REST API routing.',
-      whatILearned: 'Professional team Git workflows, agile development sprints, and full-stack debugging.',
-      whatItLedTo: 'Enhanced software engineering discipline and production codebase familiarity.',
-      type: 'Internship',
-    },
-    {
-      year: '2026',
-      title: 'NATIONAL & INTERNATIONAL HACKATHON WINS',
-      role: 'Lead Developer (Team EAGLE\'S EYE)',
-      organization: 'CODEFEST \'26, Velaan AI, Puduvai Youth Fest',
-      whatIDid: 'Led technical MVP development under 24-hour non-stop competition deadlines.',
-      whatILearned: 'Rapid architecture decision-making, high-stress team delegation, and technical pitching.',
-      whatItLedTo: 'Won 2nd Prize at Velaan AI, 3rd Prize at CODEFEST \'26, 3rd Prize at Puduvai Youth Fest, and 1st Prize at 5G Hackathon.',
-      type: 'Hackathon',
-    },
-  ];
+  const journeyTimeline = [...(experience || [])]
+    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+    .map((item) => ({
+      id: item.id,
+      year: item.year,
+      title: item.role.toUpperCase(),
+      role: item.role,
+      organization: item.organization,
+      whatIDid: item.description,
+      whatILearned:
+        item.technologies && item.technologies.length > 0
+          ? item.technologies.join(' • ')
+          : item.location || 'Production Systems & Execution',
+      whatItLedTo:
+        item.achievements && item.achievements.length > 0
+          ? item.achievements.join(' • ')
+          : `${item.type} milestone at ${item.organization}`,
+      type: item.type,
+    }));
 
   return (
     <section id="chapter-06" className="py-24 md:py-32 bg-white editorial-border-top relative">
@@ -76,7 +53,7 @@ export const MilestoneJourneyTimeline: React.FC<MilestoneJourneyTimelineProps> =
         <div className="relative pl-6 md:pl-10 border-l-2 border-black/15 space-y-16">
           {journeyTimeline.map((item, idx) => (
             <motion.div
-              key={item.title}
+              key={item.id || `${item.year}-${item.title}-${idx}`}
               initial={{ opacity: 0, x: -20 }}
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true }}
