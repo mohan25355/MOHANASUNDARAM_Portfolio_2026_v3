@@ -1,6 +1,6 @@
 import 'server-only';
 import crypto from 'crypto';
-import { getMongoDb, isMongoDbConfigured } from '@/lib/mongodb/client';
+import { classifyMongoError, getMongoDb, isMongoDbConfigured, sanitizeMongoErrorForLog } from '@/lib/mongodb/client';
 import {
   RATE_LIMIT_LOCKOUT_MS,
   RATE_LIMIT_MAX_ATTEMPTS,
@@ -69,19 +69,8 @@ function buildRateLimitKeys(request: Request, username: string, scope = 'auth'):
 }
 
 function classifyMongoFailure(err: unknown): AuthDiagnosticCode {
-  const name = err instanceof Error ? err.name : '';
-  const msg = err instanceof Error ? err.message : '';
-  if (
-    name === 'MongoServerSelectionError' ||
-    name === 'MongoNetworkError' ||
-    name === 'MongoAPIError' ||
-    name === 'MongoParseError' ||
-    msg.includes('MONGODB_CONFIG_MISSING') ||
-    msg.includes('authentication failed')
-  ) {
-    return 'MONGODB_CONNECTION_FAILURE';
-  }
-  return 'RATE_LIMIT_FAILURE';
+  const classified = classifyMongoError(err);
+  return classified;
 }
 
 export async function checkLoginRateLimit(
@@ -100,7 +89,7 @@ export async function checkLoginRateLimit(
     const code = classifyMongoFailure(connErr);
     console.error(
       `[Auth RateLimit] ${code}:`,
-      connErr instanceof Error ? `${connErr.name}: ${connErr.message}` : 'UnknownError'
+      sanitizeMongoErrorForLog(connErr)
     );
     return { allowed: false, unavailable: true, errorCode: code };
   }
@@ -125,7 +114,7 @@ export async function checkLoginRateLimit(
     const code = classifyMongoFailure(err);
     console.error(
       `[Auth RateLimit] ${code}:`,
-      err instanceof Error ? `${err.name}: ${err.message}` : 'UnknownError'
+      sanitizeMongoErrorForLog(err)
     );
     return { allowed: false, unavailable: true, errorCode: code };
   }

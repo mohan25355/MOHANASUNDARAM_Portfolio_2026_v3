@@ -1,8 +1,18 @@
 import 'server-only';
 import crypto from 'crypto';
 import { cookies } from 'next/headers';
-import { getAdminAuth, isFirebaseAdminConfigured } from '@/lib/firebase/admin';
-import { getMongoDb, isMongoDbConfigured } from '@/lib/mongodb/client';
+import {
+  getAdminAuth,
+  getFirebaseAdminInitStatus,
+  type FirebaseAdminErrorCode,
+} from '@/lib/firebase/admin';
+import {
+  classifyMongoError,
+  getMongoDb,
+  isMongoDbConfigured,
+  sanitizeMongoErrorForLog,
+  type MongoErrorCode,
+} from '@/lib/mongodb/client';
 import { COLLECTIONS, getReadyCollection } from '@/lib/mongodb/collections';
 import {
   ADMIN_SESSION_COOKIE,
@@ -14,11 +24,11 @@ import { parseSessionToken } from './edgeSession';
 import { AdminRole, normalizeAdminRole } from './roles';
 
 export type AuthDiagnosticCode =
-  | 'FIREBASE_ADMIN_CONFIG_MISSING'
+  | FirebaseAdminErrorCode
+  | MongoErrorCode
   | 'FIREBASE_ADMIN_INIT_FAILURE'
   | 'ADMIN_AUTH_POLICY_MISSING'
-  | 'SESSION_SECRET_MISSING'
-  | 'MONGODB_CONFIG_MISSING'
+  | 'SESSION_SECRET_INVALID'
   | 'MONGODB_CONNECTION_FAILURE'
   | 'RATE_LIMIT_FAILURE'
   | 'SESSION_CREATION_FAILURE';
@@ -67,11 +77,16 @@ function getConfiguredAdminEmail(): string {
 }
 
 export function diagnoseAuthConfig(): AuthConfigDiagnosis {
-  if (!isFirebaseAdminConfigured()) {
+  const fbStatus = getFirebaseAdminInitStatus();
+  if (!fbStatus.configured) {
     return { configured: false, code: 'FIREBASE_ADMIN_CONFIG_MISSING', detail: 'FIREBASE_ADMIN_*' };
   }
-  if (!getAdminAuth()) {
-    return { configured: false, code: 'FIREBASE_ADMIN_INIT_FAILURE', detail: 'adminAuth_null' };
+  if (!fbStatus.initialized) {
+    return {
+      configured: false,
+      code: fbStatus.code || 'FIREBASE_ADMIN_INITIALIZATION_FAILED',
+      detail: 'adminAuth_null',
+    };
   }
   const hasUidPolicy = Boolean(getConfiguredAdminUid());
   const hasEmailPolicy = Boolean(getConfiguredAdminEmail());
@@ -84,7 +99,7 @@ export function diagnoseAuthConfig(): AuthConfigDiagnosis {
   }
   const secret = getSessionSecret();
   if (!secret || secret.length < MIN_SESSION_SECRET_LENGTH) {
-    return { configured: false, code: 'SESSION_SECRET_MISSING', detail: 'ADMIN_SESSION_SECRET' };
+    return { configured: false, code: 'SESSION_SECRET_INVALID', detail: 'ADMIN_SESSION_SECRET' };
   }
   if (!isMongoDbConfigured()) {
     return { configured: false, code: 'MONGODB_CONFIG_MISSING', detail: 'MONGODB_URI' };
@@ -133,15 +148,22 @@ export async function verifyFirebaseIdTokenAndAuthorize(
     // checkRevoked = true rejects tokens for disabled or revoked accounts
     decoded = await firebaseAuth.verifyIdToken(idToken, true);
   } catch (err: any) {
+    const rawCode = typeof err?.code === 'string' ? err.code : '';
+    const structuredCode =
+      rawCode === 'auth/id-token-expired'
+        ? 'FIREBASE_TOKEN_EXPIRED'
+        : rawCode === 'auth/id-token-revoked'
+        ? 'FIREBASE_TOKEN_REVOKED'
+        : 'FIREBASE_TOKEN_INVALID';
     console.warn(
-      '[Firebase Auth] ID token verification failed:',
-      err?.code || (err instanceof Error ? err.name : 'UnknownError')
+      `[Firebase Auth] ${structuredCode}:`,
+      rawCode || (err instanceof Error ? err.name : 'UnknownError')
     );
     return {
       ok: false,
       status: 401,
       error: 'Authentication failed. Please check credentials.',
-      code: 'INVALID_FIREBASE_ID_TOKEN',
+      code: structuredCode,
     };
   }
 
@@ -206,7 +228,7 @@ export async function verifyFirebaseIdTokenAndAuthorize(
           ok: false,
           status: 403,
           error: 'Unauthorized administrator account.',
-          code: expectedUid && !matchesEnvUid ? 'UID_MISMATCH' : 'EMAIL_MISMATCH',
+          code: expectedUid && !matchesEnvUid ? 'ADMIN_UID_MISMATCH' : 'ADMIN_EMAIL_MISMATCH',
         };
       }
     }
@@ -216,15 +238,16 @@ export async function verifyFirebaseIdTokenAndAuthorize(
         ok: false,
         status: 403,
         error: 'Unauthorized administrator account.',
-        code: 'NO_ADMIN_POLICY_MATCH',
+        code: 'ADMIN_ACCOUNT_NOT_FOUND',
       };
     }
 
     assignedRole = isEnvOwner ? 'Super Admin' : dbRole || claimRole || 'Editor';
 
     const now = new Date();
+    const adminFilter = existingAdmin?._id ? { _id: existingAdmin._id } : { uid: verifiedUid };
     await adminsCol.updateOne(
-      { uid: verifiedUid },
+      adminFilter,
       {
         $set: {
           uid: verifiedUid,
@@ -241,15 +264,16 @@ export async function verifyFirebaseIdTokenAndAuthorize(
       { upsert: true }
     );
   } catch (dbErr) {
+    const mongoCode = classifyMongoError(dbErr);
     console.error(
-      '[Auth] MongoDB admins policy check failed:',
-      dbErr instanceof Error ? dbErr.name : 'UnknownError'
+      `[Auth] MongoDB admins policy check failed (${mongoCode}):`,
+      sanitizeMongoErrorForLog(dbErr)
     );
     return {
       ok: false,
       status: 503,
       error: 'Authentication service is temporarily unavailable.',
-      code: 'MONGODB_CONNECTION_FAILURE',
+      code: mongoCode,
     };
   }
 

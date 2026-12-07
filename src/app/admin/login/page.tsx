@@ -54,7 +54,11 @@ export default function AdminLoginPage() {
             data.error || 'Too many failed login attempts. Please try again later.'
           );
         } else if (res.status === 503) {
-          setErrorMsg('Authentication service is temporarily unavailable.');
+          setErrorMsg(
+            data.code
+              ? `Authentication service is temporarily unavailable (${data.code}).`
+              : 'Authentication service is temporarily unavailable.'
+          );
         } else if (res.status === 403) {
           setErrorMsg('Unauthorized administrator account.');
         } else if (res.status >= 500) {

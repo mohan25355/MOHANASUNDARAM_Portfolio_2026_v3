@@ -61,13 +61,13 @@ export async function POST(request: Request) {
 
     const configCheck = diagnoseAuthConfig();
     if (!configCheck.configured) {
-      console.error(
-        `[Auth Session] ${configCheck.code || 'FIREBASE_ADMIN_CONFIG_MISSING'} (${configCheck.detail || 'unknown'})`
-      );
+      const code = configCheck.code || 'FIREBASE_ADMIN_CONFIG_MISSING';
+      console.error(`[Auth Session] stage=config code=${code} detail=${configCheck.detail || 'unknown'}`);
       return noStoreJson(
         {
           error: 'Authentication service is temporarily unavailable.',
-          ...(isDev && { diagnosticCode: configCheck.code }),
+          code,
+          ...(isDev && { diagnosticCode: code }),
         },
         { status: 503 }
       );
@@ -99,13 +99,13 @@ export async function POST(request: Request) {
     const rateLimit = await checkLoginRateLimit(request, 'firebase-session');
     if (!rateLimit.allowed) {
       if (rateLimit.unavailable) {
-        console.error(
-          `[Auth Session] ${rateLimit.errorCode || 'RATE_LIMIT_FAILURE'} during rate-limit check.`
-        );
+        const code = rateLimit.errorCode || 'RATE_LIMIT_FAILURE';
+        console.error(`[Auth Session] stage=rate_limit code=${code}`);
         return noStoreJson(
           {
             error: 'Authentication service is temporarily unavailable.',
-            ...(isDev && { diagnosticCode: rateLimit.errorCode || 'RATE_LIMIT_FAILURE' }),
+            code,
+            ...(isDev && { diagnosticCode: code }),
           },
           { status: 503 }
         );
@@ -123,10 +123,13 @@ export async function POST(request: Request) {
     const authResult = await verifyFirebaseIdTokenAndAuthorize(idToken);
     if (!authResult.ok) {
       if (authResult.status === 503) {
+        const code = authResult.code || 'MONGODB_CONNECTION_FAILED';
+        console.error(`[Auth Session] stage=token_or_admin_policy code=${code}`);
         return noStoreJson(
           {
             error: authResult.error,
-            ...(isDev && authResult.code && { diagnosticCode: authResult.code }),
+            code,
+            ...(isDev && { diagnosticCode: code }),
           },
           { status: 503 }
         );
@@ -154,6 +157,7 @@ export async function POST(request: Request) {
       return noStoreJson(
         {
           error: authResult.error,
+          ...(authResult.code && { code: authResult.code }),
           ...(isDev && authResult.code && { diagnosticCode: authResult.code }),
         },
         { status: authResult.status }
@@ -172,12 +176,13 @@ export async function POST(request: Request) {
       cookieValue = created.cookieValue;
     } catch (sessErr) {
       console.error(
-        '[Auth Session] SESSION_CREATION_FAILURE:',
+        '[Auth Session] stage=session_create code=SESSION_CREATION_FAILURE:',
         sessErr instanceof Error ? sessErr.name : 'UnknownError'
       );
       return noStoreJson(
         {
           error: 'Authentication service is temporarily unavailable.',
+          code: 'SESSION_CREATION_FAILURE',
           ...(isDev && { diagnosticCode: 'SESSION_CREATION_FAILURE' }),
         },
         { status: 503 }

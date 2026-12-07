@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
+import { classifyMongoError, sanitizeMongoErrorForLog } from '@/lib/mongodb/client';
 import { getGridFSBucket } from '@/lib/mongodb/gridfs';
 
 export const runtime = 'nodejs';
@@ -128,10 +129,11 @@ export async function GET(
       },
     });
   } catch (err) {
-    console.error(
-      '[Public Media Stream Error]:',
-      err instanceof Error ? `${err.name}: ${err.message}` : 'UnknownError'
+    const code = classifyMongoError(err);
+    console.error(`[Public Media Stream Error] (${code}):`, sanitizeMongoErrorForLog(err));
+    return NextResponse.json(
+      { error: 'GRIDFS_STREAM_ERROR: Failed to stream media', code },
+      { status: 500 }
     );
-    return NextResponse.json({ error: 'GRIDFS_STREAM_ERROR: Failed to stream media' }, { status: 500 });
   }
 }
